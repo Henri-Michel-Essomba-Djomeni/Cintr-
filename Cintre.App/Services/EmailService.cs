@@ -1,12 +1,13 @@
 using System.IO;
-using System.Net;
-using System.Net.Mail;
 using System.Text.Json;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 
 namespace Cintre.App.Services;
 
 // Propriétaire : Belvian (T55)
-// Envoie un email par SMTP, avec une pièce jointe facultative (le PDF du ticket).
+// Envoie un email par SMTP (MailKit), avec une pièce jointe facultative (le PDF du ticket).
 // Les identifiants viennent de la section "Email" de appsettings.json (jamais commité).
 public static class EmailService
 {
@@ -39,39 +40,53 @@ public static class EmailService
 
         try
         {
-            using var client = new SmtpClient(config.Host, config.Port)
-            {
-                EnableSsl = true,
-                Credentials = new NetworkCredential(config.Utilisateur, config.MotDePasse),
-                Timeout = 15000   // 15 secondes max : on ne bloque pas l'écran indéfiniment
-            };
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(config.NomExpediteur, config.Expediteur));
+            message.To.Add(MailboxAddress.Parse(destinataire.Trim()));
+            message.Subject = sujet;
 
-            using var message = new MailMessage
-            {
-                From = new MailAddress(config.Expediteur, config.NomExpediteur),
-                Subject = sujet,
-                Body = corps,
-                IsBodyHtml = false
-            };
-            message.To.Add(new MailAddress(destinataire.Trim()));
-
+            var corpsMessage = new BodyBuilder { TextBody = corps };
             if (cheminPieceJointe != null)
-                message.Attachments.Add(new Attachment(cheminPieceJointe));
+                corpsMessage.Attachments.Add(cheminPieceJointe);
+            message.Body = corpsMessage.ToMessageBody();
 
-            client.Send(message);
+            using var client = new SmtpClient();
+            client.Timeout = 15000;   // 15 secondes max : on ne bloque pas l'écran indéfiniment
+
+            // 465 = chiffrement dès la connexion ; 587 (et les autres) = STARTTLS
+            var securite = config.Port == 465
+                ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
+
+            client.Connect(config.Host, config.Port, securite);
+            client.Authenticate(config.Utilisateur, config.MotDePasse);
+            client.Send(new SmtpSendRequest(message));
+            client.Disconnect(true);
+
             return (true, "Email envoyé.");
         }
         catch (FormatException)
         {
             return (false, "L'adresse email du client n'est pas valide.");
         }
+        catch (SslHandshakeException)
+        {
+            return (false, "Connexion sécurisée refusée. Un antivirus ou le réseau bloque peut-être l'envoi.");
+        }
+        catch (MailKit.Security.AuthenticationException)
+        {
+            return (false, "Identifiant ou mot de passe d'envoi refusé par le serveur email.");
+        }
+        catch (Exception ex) when (ex is System.Net.Sockets.SocketException
+                                      or IOException
+                                      or TimeoutException
+                                      or OperationCanceledException)
+        {
+            return (false, "Serveur email injoignable. Vérifie la connexion Internet.");
+        }
         catch (Exception ex)
         {
-            // DIAGNOSTIC TEMPORAIRE : affiche la vraie cause
-            var detail = ex.GetType().Name + " : " + ex.Message;
-            if (ex.InnerException != null)
-                detail += " | " + ex.InnerException.GetType().Name + " : " + ex.InnerException.Message;
-            return (false, detail);
+            return (false, "Envoi impossible : " + ex.Message);
         }
     }
 
