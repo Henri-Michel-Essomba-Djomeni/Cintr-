@@ -16,13 +16,16 @@ public class UtilisateursViewModel : ViewModelBase
     private int _idEnEdition;                 // 0 = nouveau compte
     private bool _nouveauCompte = true;
     private bool _sansUtilisateur;
+    private bool _peutEditer = true;
     private string _nom = "", _login = "";
     private RoleUtilisateur _role = RoleUtilisateur.Operateur;
     private string _texteBasculer = "Désactiver";
     private string _messageErreur = "";
 
     public ObservableCollection<Utilisateur> Utilisateurs { get; } = new();
-    public Array Roles { get; } = Enum.GetValues(typeof(RoleUtilisateur));
+
+    // Rôles que l'utilisateur connecté a le droit d'attribuer
+    public ObservableCollection<RoleUtilisateur> Roles { get; } = new();
 
     // Les mots de passe sont recopiés depuis les PasswordBox par la vue (comme ConnexionBaseWindow)
     public string MotDePasseForm { get; set; } = "";
@@ -45,6 +48,10 @@ public class UtilisateursViewModel : ViewModelBase
 
     public bool NouveauCompte { get => _nouveauCompte; set => SetProperty(ref _nouveauCompte, value); }
     public bool SansUtilisateur { get => _sansUtilisateur; set => SetProperty(ref _sansUtilisateur, value); }
+
+    // Faux quand le compte sélectionné est hors de ta portée (par exemple un Admin pour un Admin)
+    public bool PeutEditer { get => _peutEditer; set => SetProperty(ref _peutEditer, value); }
+
     public string Nom { get => _nom; set => SetProperty(ref _nom, value); }
     public string Login { get => _login; set => SetProperty(ref _login, value); }
     public RoleUtilisateur Role { get => _role; set => SetProperty(ref _role, value); }
@@ -83,6 +90,8 @@ public class UtilisateursViewModel : ViewModelBase
     // Traduit une exception technique en message clair pour l'utilisateur
     private static string MessageTechnique(Exception ex) => ex switch
     {
+        UnauthorizedAccessException => "Tu n'as pas le droit de faire cette action.",
+        InvalidOperationException => "Choisis d'abord un pressing.",
         PostgresException => "La base de données a refusé l'opération.",
         NpgsqlException or TimeoutException or System.Net.Sockets.SocketException
             => "Impossible de joindre la base de données. Vérifie la connexion au serveur.",
@@ -112,14 +121,27 @@ public class UtilisateursViewModel : ViewModelBase
         }
     }
 
+    // Remplit la liste des rôles que tu as le droit d'attribuer.
+    // On y ajoute le rôle du compte affiché, pour qu'il reste lisible dans la liste.
+    private void ChargerRoles(RoleUtilisateur? roleAffiche)
+    {
+        Roles.Clear();
+        foreach (var r in AuthService.RolesCreables())
+            Roles.Add(r);
+        if (roleAffiche != null && !Roles.Contains(roleAffiche.Value))
+            Roles.Add(roleAffiche.Value);
+    }
+
     private void ChargerFormulaire(Utilisateur? u)
     {
         MessageErreur = "";
 
         if (u == null)
         {
+            ChargerRoles(null);
             _idEnEdition = 0;
             NouveauCompte = true;
+            PeutEditer = true;
             Nom = "";
             Login = "";
             Role = RoleUtilisateur.Operateur;
@@ -127,8 +149,10 @@ public class UtilisateursViewModel : ViewModelBase
         }
         else
         {
+            ChargerRoles(u.Role);
             _idEnEdition = u.Id;
             NouveauCompte = false;       // le login ne change plus après la création
+            PeutEditer = AuthService.PeutGererRole(u.Role);
             Nom = u.Nom;
             Login = u.Login;
             Role = u.Role;
@@ -176,6 +200,16 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = $"Le mot de passe doit faire au moins {LongueurMinMotDePasse} caractères.";
             return;
         }
+        if (!Session.PeutEcrire)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
+            return;
+        }
+        if (!AuthService.PeutGererRole(Role))
+        {
+            MessageErreur = "Tu n'as pas le droit de créer ce rôle.";
+            return;
+        }
 
         var u = new Utilisateur
         {
@@ -205,6 +239,12 @@ public class UtilisateursViewModel : ViewModelBase
     private void Modifier()
     {
         var courant = Session.UtilisateurCourant;
+
+        if (!PeutEditer)
+        {
+            MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
+            return;
+        }
 
         // Interdit de rétrograder son propre compte
         if (courant != null && courant.Id == _idEnEdition && Role != courant.Role)
@@ -242,6 +282,11 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "Sélectionne d'abord un utilisateur dans la liste.";
             return;
         }
+        if (!PeutEditer)
+        {
+            MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
+            return;
+        }
 
         // Interdit de désactiver son propre compte
         if (u.Id == Session.UtilisateurCourant?.Id)
@@ -273,6 +318,11 @@ public class UtilisateursViewModel : ViewModelBase
         if (u == null)
         {
             MessageErreur = "Sélectionne d'abord un utilisateur dans la liste.";
+            return;
+        }
+        if (!PeutEditer)
+        {
+            MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
             return;
         }
         if (MotDePasseForm.Length < LongueurMinMotDePasse)

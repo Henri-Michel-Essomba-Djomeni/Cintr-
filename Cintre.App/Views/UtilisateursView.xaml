@@ -105,12 +105,15 @@
 							<Button Content="Nouveau" Style="{StaticResource BoutonSecondaire}"
                                     Command="{Binding NouveauCommand}"/>
 							<Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}"
-                                    Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"/>
+                                    Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"
+                                    IsEnabled="{Binding PeutEditer}"/>
 						</StackPanel>
 						<Button Content="{Binding TexteBasculer}" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"/>
+                                Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"
+                                IsEnabled="{Binding PeutEditer}"/>
 						<Button Content="Réinitialiser le mot de passe" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"/>
+                                Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"
+                                IsEnabled="{Binding PeutEditer}"/>
 					</StackPanel>
 				</Border>
 
