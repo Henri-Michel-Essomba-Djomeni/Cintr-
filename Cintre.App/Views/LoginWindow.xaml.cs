@@ -10,7 +10,7 @@ public partial class LoginWindow : Window
         InitializeComponent();
 
         var vm = new LoginViewModel();
-        // La fenêtre se contente de dire « connexion réussie » : c'est App qui ouvre la fenêtre principale
+        // La fenêtre dit seulement « connexion réussie » : c'est App qui ouvre la fenêtre principale
         vm.ConnexionReussie += () => DialogResult = true;
         DataContext = vm;
 
