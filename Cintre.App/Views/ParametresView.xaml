@@ -72,7 +72,7 @@
 						</Border>
 					</StackPanel>
 
-					<!-- ===== Colonne droite : règles et serveur ===== -->
+					<!-- ===== Colonne droite : règles, serveur et email ===== -->
 					<StackPanel Grid.Column="2">
 
 						<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
@@ -103,6 +103,42 @@
                                            Text="Adresse du serveur PostgreSQL utilisé par l'application."/>
 								<Button Content="Configurer la connexion" Style="{StaticResource BoutonSecondaire}"
                                         HorizontalAlignment="Left" Command="{Binding OuvrirServeurCommand}"/>
+							</StackPanel>
+						</Border>
+
+						<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+							<StackPanel>
+								<TextBlock Text="Email" Style="{StaticResource TitreCarte}" Margin="0,0,0,8"/>
+								<TextBlock Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,0,0,16"
+                                           Text="Compte d'envoi des tickets aux clients. Propre à ce PC, jamais envoyé sur GitHub."/>
+
+								<TextBlock Text="Serveur SMTP" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding EmailServeur, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Port (587 recommandé)" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding EmailPort, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Adresse du compte d'envoi" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding EmailUtilisateur, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Mot de passe d'application" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<PasswordBox x:Name="MdpEmail" Style="{StaticResource ChampMotDePasse}"/>
+								<TextBlock Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Laisse vide pour garder le mot de passe déjà enregistré."/>
+
+								<TextBlock Text="Adresse d'expédition (facultatif)" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding EmailExpediteur, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Nom affiché" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding EmailNomExpediteur, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Envoyer le test à" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Text="{Binding AdresseTest, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<Button Content="{Binding TexteTest}" Style="{StaticResource BoutonSecondaire}"
+                                        HorizontalAlignment="Left" Margin="0,16,0,0"
+                                        IsEnabled="{Binding PeutTester}"
+                                        Command="{Binding TesterEmailCommand}"/>
 							</StackPanel>
 						</Border>
 					</StackPanel>
