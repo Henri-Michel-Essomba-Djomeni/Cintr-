@@ -7,6 +7,17 @@ namespace Cintre.App.Data;
 // Propriétaire : Belvian
 public static class UtilisateurRepository
 {
+    // Comptes que l'utilisateur connecté peut modifier :
+    // - SuperAdmin : tous
+    // - Admin : les Caissiers et Opérateurs de son pressing
+    private static string Portee => Session.EstSuperAdmin
+        ? "TRUE"
+        : "pressing_id = @pressingCourant AND role IN ('Caissier','Operateur')";
+
+    // Un non SuperAdmin sans pressing courant ne doit rien voir ni rien modifier
+    private static bool SansPortee => !Session.EstSuperAdmin && Session.PressingCourantId == null;
+
+    // La connexion lit l'utilisateur avant de connaître son pressing : pas de filtre ici
     public static Utilisateur? ObtenirParLogin(string login)
     {
         using var cx = DbConnectionFactory.Creer();
@@ -15,43 +26,121 @@ public static class UtilisateurRepository
             new { login });
     }
 
-    // Tous les utilisateurs, actifs ou non
-    public static List<Utilisateur> ObtenirTous()
+    // Pressing d'un utilisateur ; vide pour un SuperAdmin
+    public static Pressing? ObtenirPressingDeUtilisateur(int utilisateurId)
     {
         using var cx = DbConnectionFactory.Creer();
-        return cx.Query<Utilisateur>("SELECT * FROM utilisateur ORDER BY nom").ToList();
+        return cx.QuerySingleOrDefault<Pressing>(
+            "SELECT p.* FROM pressing p JOIN utilisateur u ON u.pressing_id = p.id WHERE u.id = @id",
+            new { id = utilisateurId });
+    }
+
+    // Pressings actifs, pour la liste de l'écran Utilisateurs (SuperAdmin)
+    public static List<Pressing> ObtenirPressingsActifs()
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.Query<Pressing>("SELECT * FROM pressing WHERE actif ORDER BY nom").ToList();
+    }
+
+    // Pour protéger le dernier SuperAdmin
+    public static int CompterSuperAdminsActifs()
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.ExecuteScalar<int>("SELECT COUNT(*) FROM utilisateur WHERE role = 'SuperAdmin' AND actif");
+    }
+
+    // pressingId vide = tous les pressings (SuperAdmin en mode Tous).
+    // Un non SuperAdmin ne voit que son pressing, quoi qu'on demande.
+    public static List<Utilisateur> ObtenirTous(int? pressingId)
+    {
+        if (!Session.EstSuperAdmin)
+        {
+            pressingId = Session.PressingCourantId;
+            if (pressingId == null) return new List<Utilisateur>();
+        }
+
+        using var cx = DbConnectionFactory.Creer();
+        return cx.Query<UtilisateurAffiche>(@"
+            SELECT u.*, p.nom AS pressing_nom
+            FROM utilisateur u
+            LEFT JOIN pressing p ON p.id = u.pressing_id
+            WHERE (@p::int IS NULL OR u.pressing_id = @p::int)
+            ORDER BY u.nom",
+            new { p = pressingId }).Cast<Utilisateur>().ToList();
     }
 
     // Retourne l'identifiant créé. Le hash est déjà calculé par l'appelant.
     // Un login déjà pris lève une PostgresException (SqlState 23505), à traiter dans le ViewModel.
     public static int Ajouter(Utilisateur u)
     {
+        if (!AuthService.PeutGererRole(u.Role))
+            throw new UnauthorizedAccessException("Tu n'as pas le droit de créer ce rôle.");
+
+        // Un SuperAdmin n'a pas de pressing ; un Admin crée toujours dans le sien
+        if (u.Role == RoleUtilisateur.SuperAdmin)
+            u.PressingId = null;
+        else if (!Session.EstSuperAdmin)
+            u.PressingId = Session.PressingCourantId;
+
+        if (u.Role != RoleUtilisateur.SuperAdmin && u.PressingId == null)
+            throw new InvalidOperationException("Choisis d'abord un pressing.");
+
         using var cx = DbConnectionFactory.Creer();
         return cx.ExecuteScalar<int>(@"
-            INSERT INTO utilisateur (nom, login, mot_de_passe_hash, role, actif)
-            VALUES (@Nom, @Login, @MotDePasseHash, @Role, @Actif)
+            INSERT INTO utilisateur (nom, login, mot_de_passe_hash, role, actif, pressing_id)
+            VALUES (@Nom, @Login, @MotDePasseHash, @Role, @Actif, @PressingId)
             RETURNING id",
-            new { u.Nom, u.Login, u.MotDePasseHash, Role = u.Role.ToString(), u.Actif });
+            new { u.Nom, u.Login, u.MotDePasseHash, Role = u.Role.ToString(), u.Actif, u.PressingId });
     }
 
-    // Seuls le nom et le rôle changent
+    // Nom, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
     public static void Modifier(Utilisateur u)
     {
+        if (!AuthService.PeutGererRole(u.Role))
+            throw new UnauthorizedAccessException("Tu n'as pas le droit d'attribuer ce rôle.");
+        if (SansPortee) return;
+
         using var cx = DbConnectionFactory.Creer();
-        cx.Execute(
-            "UPDATE utilisateur SET nom = @Nom, role = @Role WHERE id = @Id",
-            new { u.Nom, Role = u.Role.ToString(), u.Id });
+
+        if (Session.EstSuperAdmin)
+        {
+            int? pressing = u.Role == RoleUtilisateur.SuperAdmin ? null : u.PressingId;
+            cx.Execute(
+                "UPDATE utilisateur SET nom = @Nom, role = @Role, pressing_id = @PressingId WHERE id = @Id",
+                new { u.Nom, Role = u.Role.ToString(), PressingId = pressing, u.Id });
+        }
+        else
+        {
+            cx.Execute(
+                $"UPDATE utilisateur SET nom = @Nom, role = @Role WHERE id = @Id AND {Portee}",
+                new { u.Nom, Role = u.Role.ToString(), u.Id, pressingCourant = Session.PressingCourantId });
+        }
     }
 
     public static void ChangerEtat(int id, bool actif)
     {
+        if (SansPortee) return;
+
         using var cx = DbConnectionFactory.Creer();
-        cx.Execute("UPDATE utilisateur SET actif = @actif WHERE id = @id", new { id, actif });
+        cx.Execute(
+            $"UPDATE utilisateur SET actif = @actif WHERE id = @id AND {Portee}",
+            new { id, actif, pressingCourant = Session.PressingCourantId });
     }
 
+    // Son propre mot de passe : toujours permis. Celui d'un autre : seulement dans la portée.
     public static void ChangerMotDePasse(int id, string hash)
     {
         using var cx = DbConnectionFactory.Creer();
-        cx.Execute("UPDATE utilisateur SET mot_de_passe_hash = @hash WHERE id = @id", new { id, hash });
+
+        if (id == Session.UtilisateurCourant?.Id)
+        {
+            cx.Execute("UPDATE utilisateur SET mot_de_passe_hash = @hash WHERE id = @id", new { id, hash });
+            return;
+        }
+
+        if (SansPortee) return;
+        cx.Execute(
+            $"UPDATE utilisateur SET mot_de_passe_hash = @hash WHERE id = @id AND {Portee}",
+            new { id, hash, pressingCourant = Session.PressingCourantId });
     }
 }

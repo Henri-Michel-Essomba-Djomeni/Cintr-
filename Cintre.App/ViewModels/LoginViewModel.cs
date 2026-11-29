@@ -57,8 +57,11 @@ public class LoginViewModel : ViewModelBase
 
         if (!reussi)
         {
-            // Un seul message, sans dire si c'est le login ou le mot de passe
-            MessageErreur = "Identifiant ou mot de passe incorrect";
+            // Message précis seulement pour un pressing désactivé ; sinon un seul message,
+            // sans dire si c'est le login ou le mot de passe
+            MessageErreur = string.IsNullOrEmpty(AuthService.MessageEchec)
+                ? "Identifiant ou mot de passe incorrect"
+                : AuthService.MessageEchec;
             return;
         }
 

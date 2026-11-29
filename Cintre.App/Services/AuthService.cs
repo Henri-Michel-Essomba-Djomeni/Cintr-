@@ -6,8 +6,13 @@ namespace Cintre.App.Services;
 // Propriétaire : Belvian
 public static class AuthService
 {
+    // Message précis du dernier échec de connexion (vide = message habituel de la fenêtre)
+    public static string MessageEchec { get; private set; } = "";
+
     public static Utilisateur? Connecter(string login, string motDePasse)
     {
+        MessageEchec = "";
+
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(motDePasse))
             return null;
 
@@ -19,15 +24,39 @@ public static class AuthService
         if (!Verifier(motDePasse, user.MotDePasseHash))
             return null;
 
-        Session.UtilisateurCourant = user;
+        var pressing = UtilisateurRepository.ObtenirPressingDeUtilisateur(user.Id);
+
+        if (user.Role != RoleUtilisateur.SuperAdmin)
+        {
+            if (pressing == null)
+                return null;   // compte rattaché à aucun pressing
+            if (!pressing.Actif)
+            {
+                MessageEchec = "Ce pressing est désactivé. Contactez le super administrateur.";
+                return null;
+            }
+        }
+
+        Session.Ouvrir(user, pressing);
+
+        try
+        {
+            ParametresService.Recharger();   // paramètres et logo du pressing
+        }
+        catch (Exception)
+        {
+            // une lecture ratée des paramètres ne doit pas empêcher la connexion
+        }
+
         return user;
     }
 
     public static void Deconnecter()
     {
-        Session.UtilisateurCourant = null;
+        Session.Fermer();
     }
 
+    // Matrice de droits (cahier des charges v2, section 3)
     public static bool PeutAcceder(string nomEcran)
     {
         var role = Session.UtilisateurCourant?.Role;
@@ -35,13 +64,30 @@ public static class AuthService
 
         return role.Value switch
         {
-            RoleUtilisateur.Admin => true,
+            RoleUtilisateur.SuperAdmin => true,
+            RoleUtilisateur.Admin => nomEcran != "Pressings",   // tout sauf l'écran réservé au SuperAdmin
             RoleUtilisateur.Caissier => nomEcran is "Dashboard" or "Commandes" or "Incidents"
                                                  or "Depot" or "Retrait" or "Caisse" or "Clients",
             RoleUtilisateur.Operateur => nomEcran is "Dashboard" or "Commandes" or "Incidents",
             _ => false
         };
     }
+
+    // SuperAdmin : les quatre rôles. Admin : Caissier et Opérateur seulement. Les autres : aucun.
+    public static bool PeutGererRole(RoleUtilisateur roleCible)
+    {
+        var role = Session.UtilisateurCourant?.Role;
+        return role switch
+        {
+            RoleUtilisateur.SuperAdmin => true,
+            RoleUtilisateur.Admin => roleCible is RoleUtilisateur.Caissier or RoleUtilisateur.Operateur,
+            _ => false
+        };
+    }
+
+    // Rôles à proposer dans la liste déroulante de l'écran Utilisateurs
+    public static List<RoleUtilisateur> RolesCreables()
+        => Enum.GetValues<RoleUtilisateur>().Where(PeutGererRole).ToList();
 
     public static string Hacher(string motDePasse)
         => BCrypt.Net.BCrypt.HashPassword(motDePasse);
