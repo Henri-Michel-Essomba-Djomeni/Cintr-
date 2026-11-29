@@ -43,7 +43,6 @@
             <DockPanel>
                 <!-- Logo -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,28,24,28">
-                <StackPanel x:Name="ZoneSelecteurPressing" DockPanel.Dock="Top" Margin="24,0,24,16"/>
                     <Viewbox Width="30" Height="30" RenderTransformOrigin="0.5,0.15">
                         <Viewbox.RenderTransform>
                             <RotateTransform x:Name="balancier" Angle="0"/>
@@ -57,6 +56,10 @@
                         <TextBlock Text="Cintré" FontSize="24" FontWeight="SemiBold" Foreground="White"/>
                         <TextBlock x:Name="TxtPressing" Text="Gestion de pressing" FontSize="12" Foreground="#B3FFFFFF"/>
                     </StackPanel>
+                </StackPanel>
+                                <!-- Sélecteur de pressing (SuperAdmin) -->
+                <StackPanel x:Name="ZoneSelecteurPressing" DockPanel.Dock="Top" Margin="20,0,20,16">
+                    <controls:PressingSelecteur xmlns:controls="clr-namespace:Cintre.App.Controls"/>
                 </StackPanel>
 
                 <!-- Utilisateur et déconnexion -->
