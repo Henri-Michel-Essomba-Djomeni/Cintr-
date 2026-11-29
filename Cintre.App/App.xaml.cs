@@ -10,7 +10,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // Pendant le démarrage, fermer la fenêtre de connexion ne doit pas arrêter l'application
+        // Pendant le démarrage, fermer une fenêtre ne doit pas arrêter l'application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         if (!EtablirConnexionBase())
@@ -19,11 +19,16 @@ public partial class App : Application
             return;
         }
 
-        // Plus tard (T12), c'est ici qu'on ouvrira LoginWindow avant la fenêtre principale
-        var fenetre = new MainWindow();
-        MainWindow = fenetre;
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
-        fenetre.Show();
+        // À partir d'ici, plus aucun accès sans utilisateur connecté
+        Session.ConnexionObligatoire = true;
+
+        if (!SeConnecter())
+        {
+            Shutdown();
+            return;
+        }
+
+        OuvrirFenetrePrincipale();
     }
 
     // Teste la base ; si elle ne répond pas, ouvre l'écran de configuration du serveur.
@@ -48,5 +53,34 @@ public partial class App : Application
             MessageService.Erreur("Impossible d'initialiser la base :\n" + ex.Message);
             return false;
         }
+    }
+
+    // Affiche la connexion ; vrai si l'utilisateur s'est connecté
+    private static bool SeConnecter()
+    {
+        var connexion = new LoginWindow();
+        return connexion.ShowDialog() == true;
+    }
+
+    private static void OuvrirFenetrePrincipale()
+    {
+        var fenetre = new MainWindow();
+        Current.MainWindow = fenetre;
+        Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        fenetre.Show();
+    }
+
+    // Bouton Déconnexion : on ferme la fenêtre, on rouvre la connexion, et une connexion réussie
+    // reconstruit la fenêtre (le menu se recalcule pour le rôle du nouvel utilisateur)
+    public static void Deconnecter()
+    {
+        Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        Current.MainWindow?.Close();
+        AuthService.Deconnecter();
+
+        if (SeConnecter())
+            OuvrirFenetrePrincipale();
+        else
+            Current.Shutdown();
     }
 }

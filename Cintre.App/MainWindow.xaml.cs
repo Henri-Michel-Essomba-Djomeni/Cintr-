@@ -10,9 +10,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        AppliquerDroits();
         MettreAJourContexte();
+
         Session.ContexteChange += OnContexteChange;
-        Closed += (_, _) => Session.ContexteChange -= OnContexteChange;
+        NavigationService.EcranChange += SynchroniserMenu;
+        Closed += (_, _) =>
+        {
+            Session.ContexteChange -= OnContexteChange;
+            NavigationService.EcranChange -= SynchroniserMenu;
+        };
 
         var nom = Session.UtilisateurCourant?.Nom;
         TxtUtilisateur.Text = nom ?? "Non connecté";
@@ -20,7 +27,6 @@ public partial class MainWindow : Window
 
         NavigationService.Initialiser(ZoneContenu);
         ToastService.Initialiser(ZoneToasts);
-        NavigationService.EcranChange += SynchroniserMenu;
         NavigationService.Naviguer("Dashboard");
     }
 
@@ -32,8 +38,7 @@ public partial class MainWindow : Window
 
     private void Deconnexion_Click(object sender, RoutedEventArgs e)
     {
-        // Branché sur AuthService.Deconnecter par Belvian (T11/T12)
-        MessageService.Info("La déconnexion sera active avec l'authentification.");
+        Cintre.App.App.Deconnecter();
     }
 
     private void SynchroniserMenu(string ecran)
@@ -42,13 +47,22 @@ public partial class MainWindow : Window
             bouton.IsChecked = (string?)bouton.Tag == ecran;
     }
 
+    // Masque les entrées du menu que le rôle n'a pas le droit d'ouvrir
+    private void AppliquerDroits()
+    {
+        foreach (var bouton in PanneauMenu.Children.OfType<RadioButton>())
+        {
+            if (bouton.Tag is string ecran)
+                bouton.Visibility = AuthService.PeutAcceder(ecran) ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
     private void MettreAJourContexte()
     {
         TxtPressing.Text = Session.LibelleContexte;
-        MenuPressings.Visibility = Session.EstSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // Changement de pressing (choix du SuperAdmin, connexion, déconnexion)
+    // Changement de pressing (choix du SuperAdmin)
     private void OnContexteChange()
     {
         MettreAJourContexte();
