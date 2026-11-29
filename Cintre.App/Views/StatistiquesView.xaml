@@ -37,18 +37,40 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- État vide du comparatif : caché, sauf quand aucun pressing actif n'est trouvé -->
+        <Style x:Key="VideComparatif" TargetType="controls:EmptyState">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding LignesComparatif.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- ================= EN-TÊTE ================= -->
+    <StackPanel Grid.Row="0" Margin="0,0,0,24">
+        <TextBlock Text="Statistiques" Style="{StaticResource TitrePage}"/>
+        <TextBlock Text="Les chiffres pour piloter le pressing." Style="{StaticResource Legende}"
+                   Margin="0,8,0,0"/>
+    </StackPanel>
+
+    <TabControl Grid.Row="1" SelectedIndex="{Binding IndexOnglet, Mode=TwoWay}">
+
+    <!-- ================= ONGLET STATISTIQUES (le titre rappelle le contexte) ================= -->
+    <TabItem Header="{Binding TitreOngletStats}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,16,24">
 
-            <!-- ================= EN-TÊTE ================= -->
-            <TextBlock Text="Statistiques" Style="{StaticResource TitrePage}"/>
-            <TextBlock Text="Les chiffres pour piloter le pressing." Style="{StaticResource Legende}"
-                       Margin="0,8,0,0"/>
-
             <!-- ================= PÉRIODE ================= -->
-            <WrapPanel Margin="0,24,0,0">
+            <WrapPanel Margin="0,0,0,0">
                 <RadioButton Content="7 jours" GroupName="Periode" Style="{StaticResource PastillePeriode}"
                              IsChecked="{Binding Est7Jours, Mode=TwoWay}"/>
                 <RadioButton Content="30 jours" GroupName="Periode" Style="{StaticResource PastillePeriode}"
@@ -199,4 +221,121 @@
             </Grid>
         </StackPanel>
     </ScrollViewer>
+    </TabItem>
+
+    <!-- ================= ONGLET COMPARATIF (SuperAdmin en mode Tous) ================= -->
+    <TabItem Header="Comparatif"
+             Visibility="{Binding EstComparatifVisible, Converter={StaticResource BoolVis}}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,16,24">
+
+                <!-- Tableau : une ligne de 48 pixels par pressing, puis la ligne Total -->
+                <Border Style="{StaticResource Carte}">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Pressing par pressing" Style="{StaticResource TitreCarte}"/>
+                            <TextBlock Text="{Binding TexteJourComparatif}" Style="{StaticResource Legende}"
+                                       TextWrapping="Wrap" Margin="0,8,0,16"/>
+
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <!-- En-têtes en majuscules -->
+                                    <Border BorderBrush="{StaticResource SeparateurBrush}" BorderThickness="0,0,0,1"
+                                            Padding="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="176"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="136"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="136"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="PRESSING" Style="{StaticResource Legende}" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="1" Text="DÉPÔTS" Style="{StaticResource Legende}" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="2" Text="RETRAITS" Style="{StaticResource Legende}" FontWeight="SemiBold" TextAlignment="Right"/>
+                                            <TextBlock Grid.Column="3" Text="RECETTE (FCFA)" Style="{StaticResource Legende}" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="4" Text="EN RETARD" Style="{StaticResource Legende}" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="5" Text="IMPAYÉS (FCFA)" Style="{StaticResource Legende}" FontWeight="SemiBold" TextAlignment="Right" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding LignesComparatif}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border MinHeight="48" BorderBrush="{StaticResource SeparateurBrush}"
+                                                        BorderThickness="0,0,0,1">
+                                                    <Grid VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="176"/>
+                                                            <ColumnDefinition Width="88"/>
+                                                            <ColumnDefinition Width="88"/>
+                                                            <ColumnDefinition Width="136"/>
+                                                            <ColumnDefinition Width="88"/>
+                                                            <ColumnDefinition Width="136"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                            <TextBlock Text="{Binding Nom}" FontSize="14" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource TexteBrush}" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Code}" Style="{StaticResource Legende}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource PrimaireBrush}" FontWeight="SemiBold"/>
+                                                        <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Ligne Total : somme des lignes ci-dessus -->
+                                    <Border MinHeight="48" Margin="0,8,0,0" CornerRadius="8"
+                                            Background="{StaticResource SurvolBrush}"
+                                            DataContext="{Binding TotalComparatif}">
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="176"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="136"/>
+                                                <ColumnDefinition Width="88"/>
+                                                <ColumnDefinition Width="136"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="TOTAL" Style="{StaticResource Legende}" FontWeight="SemiBold" Margin="16,0,0,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource PrimaireBrush}"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </StackPanel>
+
+                        <controls:EmptyState Icone="{StaticResource IconStatistiques}"
+                                             Titre="Aucun pressing actif"
+                                             Message="Créez ou réactivez un pressing pour voir le comparatif."
+                                             Style="{StaticResource VideComparatif}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Graphique de la recette par pressing, sur la période choisie dans l'onglet Statistiques -->
+                <Border Style="{StaticResource Carte}" Margin="0,16,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Recette par pressing" Style="{StaticResource TitreCarte}"/>
+                        <TextBlock Text="{Binding TextePeriode}" Style="{StaticResource Legende}" Margin="0,8,0,0"/>
+                        <controls:GraphiqueBarres Height="240" Margin="0,16,0,0"
+                                                  Donnees="{Binding RecettesParPressing}"
+                                                  MessageVide="Aucune recette sur cette période."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </TabItem>
+
+    </TabControl>
+    </Grid>
 </UserControl>
