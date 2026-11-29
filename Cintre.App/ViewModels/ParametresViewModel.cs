@@ -1,18 +1,26 @@
 ﻿using System.Globalization;
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Cintre.App.Data;
 using Cintre.App.Helpers;
 using Cintre.App.Services;
 using Cintre.App.Views;
+using Microsoft.Win32;
 
 namespace Cintre.App.ViewModels;
 
 // Propriétaire : Belvian
 public class ParametresViewModel : ViewModelBase
 {
+    private const long TailleMaxLogo = 2 * 1024 * 1024;   // 2 Mo
+    private const int CoteMaxLogo = 256;                  // pixels
+
     private string _nomPressing = "", _adresse = "", _telephone = "", _devise = "";
     private string _delai = "", _supplement = "", _seuil = "", _remise = "", _jours = "";
     private string _messageErreur = "";
+    private ImageSource? _logoApercu;
 
     public string NomPressing { get => _nomPressing; set => SetProperty(ref _nomPressing, value); }
     public string Adresse { get => _adresse; set => SetProperty(ref _adresse, value); }
@@ -27,18 +35,41 @@ public class ParametresViewModel : ViewModelBase
 
     public string MessageErreur { get => _messageErreur; set => SetProperty(ref _messageErreur, value); }
 
+    // Aperçu du logo (vide s'il n'y en a pas)
+    public ImageSource? LogoApercu
+    {
+        get => _logoApercu;
+        private set
+        {
+            if (SetProperty(ref _logoApercu, value))
+                OnPropertyChanged(nameof(ALogo));
+        }
+    }
+    public bool ALogo => LogoApercu != null;
+
+    // SuperAdmin en mode « Tous » : pas de pressing, donc pas de formulaire.
+    // L'écran est recréé à chaque changement de pressing (NavigationService.Rafraichir).
+    public bool AfficherFormulaire { get; } = Session.PeutEcrire;
+    public bool AfficherVide => !AfficherFormulaire;
+
     public RelayCommand EnregistrerCommand { get; }
     public RelayCommand OuvrirServeurCommand { get; }
+    public RelayCommand ChoisirLogoCommand { get; }
+    public RelayCommand SupprimerLogoCommand { get; }
 
     public ParametresViewModel()
     {
         EnregistrerCommand = new RelayCommand(_ => Enregistrer());
         OuvrirServeurCommand = new RelayCommand(_ => OuvrirServeur());
+        ChoisirLogoCommand = new RelayCommand(_ => ChoisirLogo());
+        SupprimerLogoCommand = new RelayCommand(_ => SupprimerLogo());
         Charger();
     }
 
     private void Charger()
     {
+        MessageErreur = "";
+
         try
         {
             ParametresService.Recharger();
@@ -58,6 +89,8 @@ public class ParametresViewModel : ViewModelBase
         SeuilPointsRemise = ParametresService.SeuilPointsRemise.ToString(CultureInfo.InvariantCulture);
         RemiseFidelitePourcent = ParametresService.RemiseFideliteMax.ToString(CultureInfo.InvariantCulture);
         JoursAbandon = ParametresService.JoursAbandon.ToString(CultureInfo.InvariantCulture);
+
+        LogoApercu = ParametresService.Logo;
     }
 
     private void OuvrirServeur()
@@ -73,15 +106,115 @@ public class ParametresViewModel : ViewModelBase
         if (fenetre.ShowDialog() == true)
         {
             Charger();   // relit les paramètres depuis le serveur choisi
-            MessageErreur = "";
             ToastService.Succes("Connexion à la base enregistrée.");
         }
     }
+
+    // ---------- Logo ----------
+
+    private void ChoisirLogo()
+    {
+        MessageErreur = "";
+        if (!Session.PeutEcrire)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
+            return;
+        }
+
+        var dialogue = new OpenFileDialog
+        {
+            Title = "Choisir le logo du pressing",
+            Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg"
+        };
+        if (dialogue.ShowDialog() != true) return;
+
+        try
+        {
+            if (new FileInfo(dialogue.FileName).Length > TailleMaxLogo)
+            {
+                MessageErreur = "Le logo est trop lourd (2 Mo au maximum).";
+                return;
+            }
+
+            var octets = Redimensionner(File.ReadAllBytes(dialogue.FileName), CoteMaxLogo);
+            ParametresService.DefinirLogo(octets);
+            LogoApercu = ParametresService.Logo;
+            ToastService.Succes("Logo enregistré.");
+        }
+        catch (NotSupportedException)
+        {
+            MessageErreur = "Ce fichier n'est pas une image lisible.";
+        }
+        catch (FileFormatException)
+        {
+            MessageErreur = "Ce fichier n'est pas une image lisible.";
+        }
+        catch (InvalidOperationException)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Impossible d'enregistrer le logo.";
+        }
+    }
+
+    private void SupprimerLogo()
+    {
+        MessageErreur = "";
+        if (!Session.PeutEcrire)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
+            return;
+        }
+
+        try
+        {
+            ParametresService.SupprimerLogo();
+            LogoApercu = null;
+            ToastService.Succes("Logo supprimé.");
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Impossible de supprimer le logo.";
+        }
+    }
+
+    // Réduit l'image à 256 pixels au plus (côté le plus long) et la renvoie en PNG
+    private static byte[] Redimensionner(byte[] source, int coteMax)
+    {
+        var image = new BitmapImage();
+        using (var flux = new MemoryStream(source))
+        {
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = flux;
+            image.EndInit();
+        }
+
+        BitmapSource final = image;
+        var echelle = Math.Min(1.0, (double)coteMax / Math.Max(image.PixelWidth, image.PixelHeight));
+        if (echelle < 1.0)
+            final = new TransformedBitmap(image, new ScaleTransform(echelle, echelle));
+
+        var encodeur = new PngBitmapEncoder();
+        encodeur.Frames.Add(BitmapFrame.Create(final));
+        using var sortie = new MemoryStream();
+        encodeur.Save(sortie);
+        return sortie.ToArray();
+    }
+
+    // ---------- Enregistrement ----------
 
     private void Enregistrer()
     {
         MessageErreur = "";
 
+        if (!Session.PeutEcrire)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
+            return;
+        }
         if (string.IsNullOrWhiteSpace(NomPressing))
         {
             MessageErreur = "Le nom du pressing est obligatoire.";
@@ -130,8 +263,16 @@ public class ParametresViewModel : ViewModelBase
             ParametreRepository.Definir("remise_fidelite_pourcent", remise.ToString(CultureInfo.InvariantCulture));
             ParametreRepository.Definir("jours_abandon", jours.ToString(CultureInfo.InvariantCulture));
 
+            // À ajouter quand T42 (Valdez) sera fusionnée : la table pressing garde aussi l'identité
+            // PressingRepository.ModifierIdentite(Session.PressingCourantId!.Value,
+            //     NomPressing.Trim(), Adresse?.Trim() ?? "", Telephone?.Trim() ?? "");
+
             ParametresService.Recharger();   // les autres modules voient les nouvelles valeurs
             ToastService.Succes("Paramètres enregistrés.");
+        }
+        catch (InvalidOperationException)
+        {
+            MessageErreur = "Choisis d'abord un pressing.";
         }
         catch (Exception)
         {
