@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Cintre.App.Data;
 using Cintre.App.Helpers;
+using Cintre.App.Models;
 using Cintre.App.Services;
 using Cintre.App.Views;
 using Microsoft.Win32;
@@ -22,6 +23,11 @@ public class ParametresViewModel : ViewModelBase
     private string _messageErreur = "";
     private ImageSource? _logoApercu;
 
+    // Carte Email (configuration propre à ce PC, section "Email" de appsettings.json)
+    private string _emailServeur = "", _emailPort = "587", _emailUtilisateur = "";
+    private string _emailExpediteur = "", _emailNomExpediteur = "Cintré", _adresseTest = "";
+    private bool _testEnCours;
+
     public string NomPressing { get => _nomPressing; set => SetProperty(ref _nomPressing, value); }
     public string Adresse { get => _adresse; set => SetProperty(ref _adresse, value); }
     public string Telephone { get => _telephone; set => SetProperty(ref _telephone, value); }
@@ -34,6 +40,23 @@ public class ParametresViewModel : ViewModelBase
     public string JoursAbandon { get => _jours; set => SetProperty(ref _jours, value); }
 
     public string MessageErreur { get => _messageErreur; set => SetProperty(ref _messageErreur, value); }
+
+    // ----- Carte Email -----
+    public string EmailServeur { get => _emailServeur; set => SetProperty(ref _emailServeur, value); }
+    public string EmailPort { get => _emailPort; set => SetProperty(ref _emailPort, value); }
+    public string EmailUtilisateur { get => _emailUtilisateur; set => SetProperty(ref _emailUtilisateur, value); }
+    public string EmailExpediteur { get => _emailExpediteur; set => SetProperty(ref _emailExpediteur, value); }
+    public string EmailNomExpediteur { get => _emailNomExpediteur; set => SetProperty(ref _emailNomExpediteur, value); }
+    public string AdresseTest { get => _adresseTest; set => SetProperty(ref _adresseTest, value); }
+
+    // Recopié depuis le PasswordBox par la vue ; vide = on garde le mot de passe déjà enregistré
+    public string MotDePasseEmail { get; set; } = "";
+
+    // La vue vide le PasswordBox quand ce signal arrive
+    public event Action? EffacerMotDePasseEmail;
+
+    public bool PeutTester => !_testEnCours;
+    public string TexteTest => _testEnCours ? "Envoi en cours…" : "Envoyer un email de test";
 
     // Aperçu du logo (vide s'il n'y en a pas)
     public ImageSource? LogoApercu
@@ -56,6 +79,7 @@ public class ParametresViewModel : ViewModelBase
     public RelayCommand OuvrirServeurCommand { get; }
     public RelayCommand ChoisirLogoCommand { get; }
     public RelayCommand SupprimerLogoCommand { get; }
+    public RelayCommand TesterEmailCommand { get; }
 
     public ParametresViewModel()
     {
@@ -63,6 +87,7 @@ public class ParametresViewModel : ViewModelBase
         OuvrirServeurCommand = new RelayCommand(_ => OuvrirServeur());
         ChoisirLogoCommand = new RelayCommand(_ => ChoisirLogo());
         SupprimerLogoCommand = new RelayCommand(_ => SupprimerLogo());
+        TesterEmailCommand = new RelayCommand(async _ => await TesterEmailAsync());
         Charger();
     }
 
@@ -91,6 +116,20 @@ public class ParametresViewModel : ViewModelBase
         JoursAbandon = ParametresService.JoursAbandon.ToString(CultureInfo.InvariantCulture);
 
         LogoApercu = ParametresService.Logo;
+
+        ChargerEmail();
+    }
+
+    // Le mot de passe n'est jamais réaffiché
+    private void ChargerEmail()
+    {
+        var c = ConfigService.ObtenirEmail();
+        EmailServeur = c.Serveur;
+        EmailPort = c.Port.ToString(CultureInfo.InvariantCulture);
+        EmailUtilisateur = c.Utilisateur;
+        EmailExpediteur = c.Expediteur;
+        EmailNomExpediteur = c.NomExpediteur;
+        AdresseTest = c.Expediteur;
     }
 
     private void OuvrirServeur()
@@ -107,6 +146,70 @@ public class ParametresViewModel : ViewModelBase
         {
             Charger();   // relit les paramètres depuis le serveur choisi
             ToastService.Succes("Connexion à la base enregistrée.");
+        }
+    }
+
+    // ---------- Email ----------
+
+    // Construit la configuration d'après les champs de la carte ; false (avec message) si le port est invalide
+    private bool ConstruireConfigEmail(out ConfigEmail config)
+    {
+        var actuelle = ConfigService.ObtenirEmail();
+        var utilisateur = EmailUtilisateur.Trim();
+
+        config = new ConfigEmail
+        {
+            Serveur = EmailServeur.Trim(),
+            Utilisateur = utilisateur,
+            // Google affiche le mot de passe d'application en groupes séparés par des espaces
+            MotDePasse = MotDePasseEmail.Length > 0 ? MotDePasseEmail.Replace(" ", "") : actuelle.MotDePasse,
+            Expediteur = string.IsNullOrWhiteSpace(EmailExpediteur) ? utilisateur : EmailExpediteur.Trim(),
+            NomExpediteur = string.IsNullOrWhiteSpace(EmailNomExpediteur) ? "Cintré" : EmailNomExpediteur.Trim(),
+            ActiverSsl = actuelle.ActiverSsl
+        };
+
+        if (!LireEntier(EmailPort, 1, 65535, out var port))
+        {
+            MessageErreur = "Le port email doit être un nombre entre 1 et 65535 (587 recommandé).";
+            return false;
+        }
+        config.Port = port;
+        return true;
+    }
+
+    private void DefinirTestEnCours(bool valeur)
+    {
+        _testEnCours = valeur;
+        OnPropertyChanged(nameof(PeutTester));
+        OnPropertyChanged(nameof(TexteTest));
+    }
+
+    private async Task TesterEmailAsync()
+    {
+        MessageErreur = "";
+        if (_testEnCours) return;
+
+        if (!ConstruireConfigEmail(out var config)) return;
+
+        var destinataire = AdresseTest.Trim();
+        if (destinataire.Length == 0)
+        {
+            MessageErreur = "Saisis l'adresse qui recevra l'email de test.";
+            return;
+        }
+
+        DefinirTestEnCours(true);
+        try
+        {
+            var (ok, message) = await EmailService.TesterAsync(config, destinataire);
+            if (ok)
+                ToastService.Succes("Email de test envoyé à " + destinataire + ".");
+            else
+                MessageErreur = message;
+        }
+        finally
+        {
+            DefinirTestEnCours(false);
         }
     }
 
@@ -251,6 +354,14 @@ public class ParametresViewModel : ViewModelBase
             return;
         }
 
+        // Carte Email : validée avant d'écrire quoi que ce soit, enregistrée seulement si elle est remplie
+        ConfigEmail? configEmail = null;
+        if (!string.IsNullOrWhiteSpace(EmailServeur) || !string.IsNullOrWhiteSpace(EmailUtilisateur))
+        {
+            if (!ConstruireConfigEmail(out var c)) return;
+            configEmail = c;
+        }
+
         try
         {
             ParametreRepository.Definir("nom_pressing", NomPressing.Trim());
@@ -268,16 +379,34 @@ public class ParametresViewModel : ViewModelBase
             //     NomPressing.Trim(), Adresse?.Trim() ?? "", Telephone?.Trim() ?? "");
 
             ParametresService.Recharger();   // les autres modules voient les nouvelles valeurs
-            ToastService.Succes("Paramètres enregistrés.");
         }
         catch (InvalidOperationException)
         {
             MessageErreur = "Choisis d'abord un pressing.";
+            return;
         }
         catch (Exception)
         {
             MessageErreur = "Enregistrement impossible : la base ne répond pas.";
+            return;
         }
+
+        if (configEmail != null)
+        {
+            try
+            {
+                ConfigService.EnregistrerEmail(configEmail);
+                MotDePasseEmail = "";
+                EffacerMotDePasseEmail?.Invoke();
+            }
+            catch (Exception)
+            {
+                MessageErreur = "Paramètres enregistrés, mais la configuration email n'a pas pu être écrite dans appsettings.json.";
+                return;
+            }
+        }
+
+        ToastService.Succes("Paramètres enregistrés.");
     }
 
     private static bool LireEntier(string texte, int min, int max, out int valeur)
