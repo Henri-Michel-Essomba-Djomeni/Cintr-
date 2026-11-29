@@ -24,4 +24,5 @@
     <Geometry x:Key="IconDeconnexion">M9,21 H5 V3 H9 M16,17 L21,12 L16,7 M21,12 H9</Geometry>
 
     <Geometry x:Key="IconInfo">M22,12 A10,10 0 1 1 2,12 A10,10 0 1 1 22,12 Z M12,16 V12 M12,8 H12.01</Geometry>
+    <Geometry x:Key="IconPressings">M3,21 H21 M5,21 V7 L12,3 L19,7 V21 M9,21 V14 H15 V21</Geometry>
 </ResourceDictionary>

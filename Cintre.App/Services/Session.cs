@@ -26,10 +26,11 @@ public static class Session
     public static string? PressingCourantCode => EstSuperAdmin ? _pressingChoisi?.Code : _pressingUtilisateur?.Code;
 
     public static string LibelleContexte => PressingCourantNom
-        ?? (PressingCourantId is null ? "Tous les pressings" : $"Pressing n°{PressingCourantId}");
+        ?? (EstSuperAdmin ? "Tous les pressings"
+            : PressingCourantId is null ? "Gestion de pressing" : $"Pressing n°{PressingCourantId}");
 
-    // Faux en mode Tous : on peut consulter, pas créer
-    public static bool PeutEcrire => PressingCourantId is not null;
+    // Faux en mode Tous (consultation seulement). Avant T33, sans connexion, on peut écrire (pressing 1).
+    public static bool PeutEcrire => PressingCourantId is not null || (!EstSuperAdmin && !ConnexionObligatoire);
 
     // Appelée par AuthService.Connecter après un mot de passe valide
     public static void Ouvrir(Utilisateur utilisateur, Pressing? pressing)

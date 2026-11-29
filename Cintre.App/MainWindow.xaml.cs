@@ -10,9 +10,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        TxtPressing.Text = ParametresService.NomPressing == "Cintré"
-            ? "Gestion de pressing"
-            : ParametresService.NomPressing;
+        MettreAJourContexte();
+        Session.ContexteChange += OnContexteChange;
+        Closed += (_, _) => Session.ContexteChange -= OnContexteChange;
 
         var nom = Session.UtilisateurCourant?.Nom;
         TxtUtilisateur.Text = nom ?? "Non connecté";
@@ -40,5 +40,19 @@ public partial class MainWindow : Window
     {
         foreach (var bouton in PanneauMenu.Children.OfType<RadioButton>())
             bouton.IsChecked = (string?)bouton.Tag == ecran;
+    }
+
+    private void MettreAJourContexte()
+    {
+        TxtPressing.Text = Session.LibelleContexte;
+        MenuPressings.Visibility = Session.EstSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Changement de pressing (choix du SuperAdmin, connexion, déconnexion)
+    private void OnContexteChange()
+    {
+        MettreAJourContexte();
+        ParametresService.Recharger();
+        NavigationService.Rafraichir();
     }
 }
