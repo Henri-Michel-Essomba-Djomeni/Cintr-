@@ -10,7 +10,7 @@ public static class NavigationService
     public static readonly string[] Ecrans =
     {
         "Dashboard", "Depot", "Commandes", "Retrait", "Caisse", "Incidents",
-        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres"
+        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres", "Pressings"
     };
 
     private static ContentControl? _zone;
@@ -26,6 +26,12 @@ public static class NavigationService
     {
         if (_zone == null)
             throw new InvalidOperationException("NavigationService.Initialiser n'a pas été appelé.");
+
+        if (EcransEcriture.Contains(ecran) && !Session.PeutEcrire)
+        {
+            MessageService.Info("Choisis d'abord un pressing dans le menu.");
+            return;
+        }
 
         var type = Type.GetType($"Cintre.App.Views.{ecran}View");
         if (type == null)
@@ -48,4 +54,14 @@ public static class NavigationService
             MessageService.Erreur($"Impossible d'ouvrir l'écran « {ecran} » :\n{cause.Message}");
         }
     }
+
+    private static readonly string[] EcransEcriture = { "Depot", "Retrait", "Caisse" };
+
+    // Recrée l'écran courant (après un changement de pressing)
+    public static void Rafraichir()
+    {
+        var courant = EcranCourant ?? "Dashboard";
+        Naviguer(EcransEcriture.Contains(courant) && !Session.PeutEcrire ? "Dashboard" : courant);
+    }
+
 }
