@@ -23,6 +23,11 @@ public class StatistiquesViewModel : ViewModelBase
     private decimal _totalPeriode;
     private string _textePeriode = "";
 
+    private List<ResumePressing> _lignesComparatif = new();
+    private ResumePressing _totalComparatif = new() { Nom = "Total" };
+    private List<PointStat> _recettesParPressing = new();
+    private int _indexOnglet;
+
     public RelayCommand RafraichirCommand { get; }
 
     public StatistiquesViewModel()
@@ -30,6 +35,41 @@ public class StatistiquesViewModel : ViewModelBase
         RafraichirCommand = new RelayCommand(_ => Charger());
         Charger();
     }
+
+    // ---------- Contexte : pressing courant ou tous les pressings ----------
+    // L'onglet Comparatif n'existe que pour un SuperAdmin en mode Tous
+    public bool EstComparatifVisible => Session.EstSuperAdmin && Session.PressingCourantId is null;
+
+    // Le titre de l'onglet rappelle le contexte (pressing courant ou « Tous les pressings »)
+    public string TitreOngletStats => $"Statistiques · {Session.LibelleContexte}";
+
+    // Onglet affiché : 0 = Statistiques, 1 = Comparatif
+    public int IndexOnglet { get => _indexOnglet; set => SetProperty(ref _indexOnglet, value); }
+
+    // Appelée par l'écran à chaque changement de pressing (Session.ContexteChange)
+    public void Recharger()
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(new Action(Recharger));
+            return;
+        }
+
+        // Si le comparatif disparaît alors qu'il était affiché, on revient à l'onglet Statistiques
+        if (!EstComparatifVisible)
+            IndexOnglet = 0;
+
+        OnPropertyChanged(nameof(EstComparatifVisible));
+        OnPropertyChanged(nameof(TitreOngletStats));
+        Charger();
+    }
+
+    // ---------- Comparatif ----------
+    public List<ResumePressing> LignesComparatif { get => _lignesComparatif; private set => SetProperty(ref _lignesComparatif, value); }
+    public ResumePressing TotalComparatif { get => _totalComparatif; private set => SetProperty(ref _totalComparatif, value); }
+    public List<PointStat> RecettesParPressing { get => _recettesParPressing; private set => SetProperty(ref _recettesParPressing, value); }
+    public string TexteJourComparatif => $"Chiffres du {DateTime.Today:dd/MM/yyyy}. Retards et impayés : situation actuelle.";
 
     // ---------- Chiffres du jour ----------
     public decimal DepotsJour => _resume.NbDepots;
@@ -154,7 +194,40 @@ public class StatistiquesViewModel : ViewModelBase
         OnPropertyChanged(nameof(PretsNonRetires));
         OnPropertyChanged(nameof(Impayes));
 
+        ChargerComparatif();
         ChargerGraphique();
+    }
+
+    // Tableau du comparatif : une ligne par pressing + une ligne Total (somme des lignes)
+    private void ChargerComparatif()
+    {
+        OnPropertyChanged(nameof(TexteJourComparatif));
+        if (!EstComparatifVisible)
+        {
+            LignesComparatif = new();
+            TotalComparatif = new ResumePressing { Nom = "Total" };
+            RecettesParPressing = new();
+            return;
+        }
+
+        try
+        {
+            var lignes = StatsService.ObtenirResumeParPressing(DateTime.Today);
+            LignesComparatif = lignes;
+            TotalComparatif = new ResumePressing
+            {
+                Nom = "Total",
+                NbDepots = lignes.Sum(l => l.NbDepots),
+                NbRetraits = lignes.Sum(l => l.NbRetraits),
+                Recette = lignes.Sum(l => l.Recette),
+                NbEnRetard = lignes.Sum(l => l.NbEnRetard),
+                TotalImpayes = lignes.Sum(l => l.TotalImpayes)
+            };
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("Impossible de charger le comparatif : " + ex.Message);
+        }
     }
 
     // Seul le graphique est rechargé quand on change de période
@@ -166,6 +239,10 @@ public class StatistiquesViewModel : ViewModelBase
             Recettes = StatsService.ObtenirRecettesParJour(debut, fin);
             TotalPeriode = Recettes.Sum(p => p.Valeur);
             TextePeriode = $"Du {debut:dd/MM/yyyy} au {fin:dd/MM/yyyy}";
+
+            // Même période pour le graphique du comparatif (fin exclue : on ajoute un jour)
+            if (EstComparatifVisible)
+                RecettesParPressing = StatsService.ObtenirRecetteParPressing(debut, fin.AddDays(1));
         }
         catch (Exception ex)
         {

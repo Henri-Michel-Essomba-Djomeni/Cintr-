@@ -90,4 +90,59 @@ public static class StatsService
               GROUP BY statut
               ORDER BY valeur DESC").ToList();
     }
+
+    // ---------- Comparatif des pressings (SuperAdmin en mode Tous) ----------
+
+    // Les chiffres d'un jour pour chaque pressing actif, du plus petit nom au plus grand.
+    // Mêmes règles que ObtenirResumeDuJour (commandes annulées exclues des dépôts, retraits = statut Retiré),
+    // pour que le total du comparatif égale les chiffres du tableau de bord en mode Tous.
+    public static List<ResumePressing> ObtenirResumeParPressing(DateTime jour)
+    {
+        if (!(Session.EstSuperAdmin && Session.PressingCourantId is null))
+            throw new InvalidOperationException("Le comparatif est réservé au SuperAdmin en mode Tous.");
+
+        using var cx = DbConnectionFactory.Creer();
+        return cx.Query<ResumePressing>(
+            @"SELECT p.id AS pressing_id, p.code, p.nom,
+                (SELECT COUNT(*) FROM commande c
+                  WHERE c.pressing_id = p.id AND c.statut <> 'Annule'
+                    AND c.date_depot::date = @jour::date)::int AS nb_depots,
+                (SELECT COUNT(*) FROM commande c
+                  WHERE c.pressing_id = p.id AND c.statut = 'Retire'
+                    AND c.date_retrait::date = @jour::date)::int AS nb_retraits,
+                (SELECT COALESCE(SUM(pa.montant), 0) FROM paiement pa
+                   JOIN commande c ON c.id = pa.commande_id
+                  WHERE c.pressing_id = p.id AND pa.date_paiement::date = @jour::date)::numeric AS recette,
+                (SELECT COUNT(*) FROM commande c
+                  WHERE c.pressing_id = p.id
+                    AND c.statut IN ('Recu', 'EnTraitement', 'Pret') AND c.date_prevue < NOW())::int AS nb_en_retard,
+                (SELECT COALESCE(SUM(c.montant_total - c.montant_paye), 0) FROM commande c
+                  WHERE c.pressing_id = p.id AND c.statut <> 'Annule'
+                    AND c.montant_paye < c.montant_total)::numeric AS total_impayes
+              FROM pressing p
+              WHERE p.actif
+              ORDER BY p.nom",
+            new { jour = DateTime.SpecifyKind(jour.Date, DateTimeKind.Unspecified) }).ToList();
+    }
+
+    // Recette de chaque pressing actif sur la période [debut, fin[ (fin exclue), de la plus haute à la plus basse.
+    // Pour inclure le dernier jour, passer fin = dernier jour + 1.
+    public static List<PointStat> ObtenirRecetteParPressing(DateTime debut, DateTime fin)
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.Query<PointStat>(
+            @"SELECT p.nom AS libelle, COALESCE(SUM(pa.montant), 0)::numeric AS valeur
+              FROM pressing p
+              LEFT JOIN commande c ON c.pressing_id = p.id
+              LEFT JOIN paiement pa ON pa.commande_id = c.id
+                                   AND pa.date_paiement >= @debut AND pa.date_paiement < @fin
+              WHERE p.actif
+              GROUP BY p.id, p.nom
+              ORDER BY valeur DESC, p.nom",
+            new
+            {
+                debut = DateTime.SpecifyKind(debut, DateTimeKind.Unspecified),
+                fin = DateTime.SpecifyKind(fin, DateTimeKind.Unspecified)
+            }).ToList();
+    }
 }
