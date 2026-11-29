@@ -79,7 +79,7 @@ public static class EmailService
         }
         catch (SmtpProtocolException)
         {
-            return (false, "Le serveur email a coupé la connexion. Vérifie le port (587 recommandé), l'antivirus et le réseau.");
+            return (false, "Le serveur email a coupé la connexion. Vérifie le mot de passe d'application (16 lettres), puis le port (587 recommandé) et le réseau.");
         }
         catch (SmtpCommandException ex)
         {
