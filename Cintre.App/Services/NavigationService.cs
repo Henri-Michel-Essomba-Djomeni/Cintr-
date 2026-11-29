@@ -26,6 +26,12 @@ public static class NavigationService
     {
         if (_zone == null)
             throw new InvalidOperationException("NavigationService.Initialiser n'a pas été appelé.");
+        
+        if (!AuthService.PeutAcceder(ecran))
+        {
+            MessageService.Erreur("Accès refusé.");
+            return;
+        }
 
         if (EcransEcriture.Contains(ecran) && !Session.PeutEcrire)
         {

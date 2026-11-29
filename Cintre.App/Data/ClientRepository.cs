@@ -6,31 +6,46 @@ using Npgsql;
 namespace Cintre.App.Data;
 
 // Propriétaire : Raïssa
+// Les clients appartiennent à un pressing : la base ne montre que ceux du pressing courant
+// (sécurité par ligne) et remplit pressing_id toute seule. Aucun INSERT ne cite pressing_id.
 public static class ClientRepository
 {
+    // Colonnes d'un client, avec le nom de son pressing (utile en mode Tous)
+    private const string SelectClient =
+        @"SELECT c.*, p.nom AS pressing_nom
+          FROM client c
+          LEFT JOIN pressing p ON p.id = c.pressing_id";
+
     // Cherche dans le nom et le téléphone, sans tenir compte des majuscules. Texte vide = tous les clients.
     public static List<Client> Rechercher(string texte)
     {
         using var cx = DbConnectionFactory.Creer();
         texte = (texte ?? "").Trim();
         return cx.Query<Client>(
-            @"SELECT * FROM client
-              WHERE @t = '' OR nom ILIKE '%' || @t || '%' OR telephone ILIKE '%' || @t || '%'
-              ORDER BY nom",
+            SelectClient + @"
+              WHERE @t = '' OR c.nom ILIKE '%' || @t || '%' OR c.telephone ILIKE '%' || @t || '%'
+              ORDER BY c.nom",
             new { t = texte }).ToList();
     }
 
     public static Client? ObtenirParId(int id)
     {
         using var cx = DbConnectionFactory.Creer();
-        return cx.QueryFirstOrDefault<Client>("SELECT * FROM client WHERE id = @id", new { id });
+        return cx.QueryFirstOrDefault<Client>(SelectClient + " WHERE c.id = @id", new { id });
     }
 
-    // Retourne l'id du nouveau client. Refuse un téléphone déjà utilisé.
-    public static int Ajouter(Client c)
+    // La sécurité par ligne limite la recherche au pressing courant
+    public static Client? ObtenirParTelephone(string telephone)
     {
         using var cx = DbConnectionFactory.Creer();
-        VerifierTelephoneLibre(cx, c.Telephone, 0);
+        return ObtenirParTelephone(cx, telephone);
+    }
+
+    // Retourne l'id du nouveau client. Refuse un téléphone déjà utilisé dans le même pressing.
+    public static int Ajouter(Client c)
+    {
+        ExigerPressing();
+        using var cx = DbConnectionFactory.Creer();
         try
         {
             return cx.ExecuteScalar<int>(
@@ -41,25 +56,32 @@ public static class ClientRepository
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
-            // Deux saisies en même temps sur le même numéro
-            throw new InvalidOperationException("Ce numéro appartient déjà à un autre client.");
+            throw DoublonTelephone(cx, c.Telephone);
         }
     }
 
     public static void Modifier(Client c)
     {
+        ExigerPressing();
         using var cx = DbConnectionFactory.Creer();
-        VerifierTelephoneLibre(cx, c.Telephone, c.Id);
-        cx.Execute(
-            @"UPDATE client
-              SET nom = @Nom, telephone = @Telephone, email = @Email, adresse = @Adresse
-              WHERE id = @Id",
-            new { c.Nom, Telephone = c.Telephone.Trim(), c.Email, c.Adresse, c.Id });
+        try
+        {
+            cx.Execute(
+                @"UPDATE client
+                  SET nom = @Nom, telephone = @Telephone, email = @Email, adresse = @Adresse
+                  WHERE id = @Id",
+                new { c.Nom, Telephone = c.Telephone.Trim(), c.Email, c.Adresse, c.Id });
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505")
+        {
+            throw DoublonTelephone(cx, c.Telephone);
+        }
     }
 
     // Refuse si le client a des commandes
     public static void Supprimer(int id)
     {
+        ExigerPressing();
         using var cx = DbConnectionFactory.Creer();
         var nb = cx.ExecuteScalar<int>("SELECT COUNT(*) FROM commande WHERE client_id = @id", new { id });
         if (nb > 0)
@@ -85,13 +107,22 @@ public static class ClientRepository
                  .ToDictionary(r => (int)r.client_id, r => (int)r.nb);
     }
 
-    // Lève une exception si ce téléphone appartient déjà à un AUTRE client
-    private static void VerifierTelephoneLibre(NpgsqlConnection cx, string telephone, int idClientCourant)
+    private static Client? ObtenirParTelephone(NpgsqlConnection cx, string telephone) =>
+        cx.QueryFirstOrDefault<Client>(
+            SelectClient + " WHERE c.telephone = @tel",
+            new { tel = (telephone ?? "").Trim() });
+
+    // Un SuperAdmin en mode Tous peut consulter, pas écrire : il doit d'abord choisir un pressing
+    private static void ExigerPressing()
     {
-        var nom = cx.QueryFirstOrDefault<string>(
-            "SELECT nom FROM client WHERE telephone = @tel AND id <> @id",
-            new { tel = (telephone ?? "").Trim(), id = idClientCourant });
-        if (nom != null)
-            throw new InvalidOperationException($"Ce numéro appartient déjà à {nom}");
+        if (!Session.PeutEcrire)
+            throw new InvalidOperationException("Choisis d'abord un pressing");
+    }
+
+    // Violation d'unicité (pressing_id, telephone) : on relit le client qui a déjà ce numéro
+    private static InvalidOperationException DoublonTelephone(NpgsqlConnection cx, string telephone)
+    {
+        var existant = ObtenirParTelephone(cx, telephone);
+        return new InvalidOperationException($"Ce numéro appartient déjà à {existant?.Nom ?? "un autre client"}");
     }
 }
