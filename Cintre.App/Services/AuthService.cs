@@ -6,8 +6,13 @@ namespace Cintre.App.Services;
 // Propriétaire : Belvian
 public static class AuthService
 {
+    // Message précis du dernier échec de connexion (vide = message habituel de la fenêtre)
+    public static string MessageEchec { get; private set; } = "";
+
     public static Utilisateur? Connecter(string login, string motDePasse)
     {
+        MessageEchec = "";
+
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(motDePasse))
             return null;
 
@@ -19,13 +24,30 @@ public static class AuthService
         if (!Verifier(motDePasse, user.MotDePasseHash))
             return null;
 
-        var pressing = UtilisateurRepository.ObtenirPressingDeUtilisateur(user);
+        var pressing = UtilisateurRepository.ObtenirPressingDeUtilisateur(user.Id);
 
-        // Un compte rattaché à un pressing introuvable ne se connecte pas
-        if (user.Role != RoleUtilisateur.SuperAdmin && pressing == null)
-            return null;
+        if (user.Role != RoleUtilisateur.SuperAdmin)
+        {
+            if (pressing == null)
+                return null;   // compte rattaché à aucun pressing
+            if (!pressing.Actif)
+            {
+                MessageEchec = "Ce pressing est désactivé. Contactez le super administrateur.";
+                return null;
+            }
+        }
 
         Session.Ouvrir(user, pressing);
+
+        try
+        {
+            ParametresService.Recharger();   // paramètres et logo du pressing
+        }
+        catch (Exception)
+        {
+            // une lecture ratée des paramètres ne doit pas empêcher la connexion
+        }
+
         return user;
     }
 
@@ -51,15 +73,13 @@ public static class AuthService
         };
     }
 
-    // Qui peut créer ou modifier quel rôle :
-    // - un Admin gère uniquement des Caissiers et des Opérateurs
-    // - le SuperAdmin gère aussi les Admin
+    // SuperAdmin : les quatre rôles. Admin : Caissier et Opérateur seulement. Les autres : aucun.
     public static bool PeutGererRole(RoleUtilisateur roleCible)
     {
         var role = Session.UtilisateurCourant?.Role;
         return role switch
         {
-            RoleUtilisateur.SuperAdmin => roleCible != RoleUtilisateur.SuperAdmin,
+            RoleUtilisateur.SuperAdmin => true,
             RoleUtilisateur.Admin => roleCible is RoleUtilisateur.Caissier or RoleUtilisateur.Operateur,
             _ => false
         };

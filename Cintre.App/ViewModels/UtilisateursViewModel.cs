@@ -17,8 +17,10 @@ public class UtilisateursViewModel : ViewModelBase
     private bool _nouveauCompte = true;
     private bool _sansUtilisateur;
     private bool _peutEditer = true;
+    private bool _pressingModifiable;
     private string _nom = "", _login = "";
     private RoleUtilisateur _role = RoleUtilisateur.Operateur;
+    private Pressing? _pressingChoisi;
     private string _texteBasculer = "Désactiver";
     private string _messageErreur = "";
 
@@ -26,6 +28,9 @@ public class UtilisateursViewModel : ViewModelBase
 
     // Rôles que l'utilisateur connecté a le droit d'attribuer
     public ObservableCollection<RoleUtilisateur> Roles { get; } = new();
+
+    // Pressings proposés au SuperAdmin (vide pour un Admin)
+    public ObservableCollection<Pressing> Pressings { get; } = new();
 
     // Les mots de passe sont recopiés depuis les PasswordBox par la vue (comme ConnexionBaseWindow)
     public string MotDePasseForm { get; set; } = "";
@@ -52,9 +57,27 @@ public class UtilisateursViewModel : ViewModelBase
     // Faux quand le compte sélectionné est hors de ta portée (par exemple un Admin pour un Admin)
     public bool PeutEditer { get => _peutEditer; set => SetProperty(ref _peutEditer, value); }
 
+    // Colonne Pressing du tableau : seulement pour un SuperAdmin en mode « Tous »
+    public bool AfficherColonnePressing => Session.EstSuperAdmin && Session.PressingCourantId == null;
+
+    // Liste des pressings : SuperAdmin, et seulement si le rôle choisi a un pressing
+    public bool AfficherChoixPressing => Session.EstSuperAdmin && Role != RoleUtilisateur.SuperAdmin;
+    public bool PressingModifiable { get => _pressingModifiable; set => SetProperty(ref _pressingModifiable, value); }
+    public Pressing? PressingChoisi { get => _pressingChoisi; set => SetProperty(ref _pressingChoisi, value); }
+
     public string Nom { get => _nom; set => SetProperty(ref _nom, value); }
     public string Login { get => _login; set => SetProperty(ref _login, value); }
-    public RoleUtilisateur Role { get => _role; set => SetProperty(ref _role, value); }
+
+    public RoleUtilisateur Role
+    {
+        get => _role;
+        set
+        {
+            if (SetProperty(ref _role, value))
+                OnPropertyChanged(nameof(AfficherChoixPressing));
+        }
+    }
+
     public string TexteBasculer { get => _texteBasculer; set => SetProperty(ref _texteBasculer, value); }
     public string MessageErreur { get => _messageErreur; set => SetProperty(ref _messageErreur, value); }
 
@@ -82,6 +105,7 @@ public class UtilisateursViewModel : ViewModelBase
             return;
         }
 
+        ChargerPressings();
         ChargerListe(null);
     }
 
@@ -100,11 +124,29 @@ public class UtilisateursViewModel : ViewModelBase
 
     // ---------- Liste et formulaire ----------
 
+    private void ChargerPressings()
+    {
+        if (!Session.EstSuperAdmin) return;
+        try
+        {
+            Pressings.Clear();
+            foreach (var p in UtilisateurRepository.ObtenirPressingsActifs())
+                Pressings.Add(p);
+        }
+        catch (Exception ex)
+        {
+            MessageErreur = MessageTechnique(ex);
+        }
+    }
+
+    private Pressing? PressingParId(int? id)
+        => id == null ? null : Pressings.FirstOrDefault(p => p.Id == id);
+
     private void ChargerListe(int? idASelectionner)
     {
         try
         {
-            var tous = UtilisateurRepository.ObtenirTous();
+            var tous = UtilisateurRepository.ObtenirTous(Session.PressingCourantId);
             Utilisateurs.Clear();
             foreach (var u in tous)
                 Utilisateurs.Add(u);
@@ -145,6 +187,8 @@ public class UtilisateursViewModel : ViewModelBase
             Nom = "";
             Login = "";
             Role = RoleUtilisateur.Operateur;
+            PressingChoisi = PressingParId(Session.PressingCourantId);   // pressing déjà choisi dans le menu
+            PressingModifiable = Session.EstSuperAdmin;
             TexteBasculer = "Désactiver";
         }
         else
@@ -156,6 +200,9 @@ public class UtilisateursViewModel : ViewModelBase
             Nom = u.Nom;
             Login = u.Login;
             Role = u.Role;
+            PressingChoisi = PressingParId(u.PressingId);
+            // Le pressing d'un compte existant ne change que pour un SuperAdmin qu'on rétrograde
+            PressingModifiable = Session.EstSuperAdmin && PeutEditer && u.Role == RoleUtilisateur.SuperAdmin;
             TexteBasculer = u.Actif ? "Désactiver" : "Activer";
         }
 
@@ -200,15 +247,36 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = $"Le mot de passe doit faire au moins {LongueurMinMotDePasse} caractères.";
             return;
         }
-        if (!Session.PeutEcrire)
-        {
-            MessageErreur = "Choisis d'abord un pressing.";
-            return;
-        }
         if (!AuthService.PeutGererRole(Role))
         {
             MessageErreur = "Tu n'as pas le droit de créer ce rôle.";
             return;
+        }
+
+        // Un SuperAdmin n'a pas de pressing ; le SuperAdmin choisit celui des autres comptes ;
+        // un Admin crée dans le sien
+        int? pressingId;
+        if (Role == RoleUtilisateur.SuperAdmin)
+        {
+            pressingId = null;
+        }
+        else if (Session.EstSuperAdmin)
+        {
+            pressingId = PressingChoisi?.Id;
+            if (pressingId == null)
+            {
+                MessageErreur = "Choisis le pressing de ce compte.";
+                return;
+            }
+        }
+        else
+        {
+            pressingId = Session.PressingCourantId;
+            if (pressingId == null)
+            {
+                MessageErreur = "Choisis d'abord un pressing.";
+                return;
+            }
         }
 
         var u = new Utilisateur
@@ -217,7 +285,8 @@ public class UtilisateursViewModel : ViewModelBase
             Login = login,
             MotDePasseHash = AuthService.Hacher(MotDePasseForm),   // jamais le mot de passe en clair
             Role = Role,
-            Actif = true
+            Actif = true,
+            PressingId = pressingId
         };
 
         try
@@ -239,6 +308,8 @@ public class UtilisateursViewModel : ViewModelBase
     private void Modifier()
     {
         var courant = Session.UtilisateurCourant;
+        var cible = Selection;
+        if (cible == null) return;
 
         if (!PeutEditer)
         {
@@ -254,13 +325,44 @@ public class UtilisateursViewModel : ViewModelBase
             return;
         }
 
+        // Le dernier SuperAdmin actif ne peut pas être rétrogradé
+        if (cible.Role == RoleUtilisateur.SuperAdmin && cible.Actif && Role != RoleUtilisateur.SuperAdmin
+            && !PlusieursSuperAdminsActifs())
+        {
+            MessageErreur = "Tu ne peux pas rétrograder le dernier super administrateur actif.";
+            Role = cible.Role;
+            return;
+        }
+
+        // Pressing du compte : aucun pour un SuperAdmin ; sinon celui du compte,
+        // ou celui qu'on choisit quand un SuperAdmin devient Admin, Caissier ou Opérateur
+        int? pressingId;
+        if (Role == RoleUtilisateur.SuperAdmin)
+        {
+            pressingId = null;
+        }
+        else if (cible.Role == RoleUtilisateur.SuperAdmin)
+        {
+            pressingId = PressingChoisi?.Id;
+            if (pressingId == null)
+            {
+                MessageErreur = "Choisis le pressing de ce compte.";
+                return;
+            }
+        }
+        else
+        {
+            pressingId = cible.PressingId;
+        }
+
         try
         {
             UtilisateurRepository.Modifier(new Utilisateur
             {
                 Id = _idEnEdition,
                 Nom = Nom.Trim(),
-                Role = Role
+                Role = Role,
+                PressingId = pressingId
             });
             ChargerListe(_idEnEdition);
             ToastService.Succes("Modifications enregistrées.");
@@ -292,6 +394,13 @@ public class UtilisateursViewModel : ViewModelBase
         if (u.Id == Session.UtilisateurCourant?.Id)
         {
             MessageErreur = "Tu ne peux pas désactiver ton propre compte.";
+            return;
+        }
+
+        // Le dernier SuperAdmin actif ne peut pas être désactivé
+        if (u.Role == RoleUtilisateur.SuperAdmin && u.Actif && !PlusieursSuperAdminsActifs())
+        {
+            MessageErreur = "Tu ne peux pas désactiver le dernier super administrateur actif.";
             return;
         }
 
@@ -387,6 +496,19 @@ public class UtilisateursViewModel : ViewModelBase
         catch (Exception ex)
         {
             MessageErreur = MessageTechnique(ex);
+        }
+    }
+
+    // Vrai s'il reste au moins un autre SuperAdmin actif ; en cas d'erreur de lecture, on refuse par prudence
+    private bool PlusieursSuperAdminsActifs()
+    {
+        try
+        {
+            return UtilisateurRepository.CompterSuperAdminsActifs() > 1;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 }

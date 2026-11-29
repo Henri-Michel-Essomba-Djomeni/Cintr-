@@ -1,7 +1,8 @@
 ﻿<UserControl x:Class="Cintre.App.Views.UtilisateursView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:Cintre.App.Controls">
+             xmlns:controls="clr-namespace:Cintre.App.Controls"
+             Loaded="Vue_Loaded">
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolVis"/>
@@ -38,6 +39,8 @@
 						<DataGrid.Columns>
 							<DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="2*"/>
 							<DataGridTextColumn Header="Login" Binding="{Binding Login}" Width="2*"/>
+							<DataGridTextColumn x:Name="ColonnePressing" Header="Pressing"
+                                                Binding="{Binding PressingNom, TargetNullValue='—'}" Width="1.5*"/>
 							<DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="1.3*"/>
 							<DataGridTemplateColumn Header="Statut" Width="*">
 								<DataGridTemplateColumn.CellTemplate>
@@ -96,6 +99,13 @@
 
 						<TextBlock Text="Rôle" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
 						<ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" MinHeight="40"/>
+
+						<StackPanel Visibility="{Binding AfficherChoixPressing, Converter={StaticResource BoolVis}}">
+							<TextBlock Text="Pressing" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+							<ComboBox ItemsSource="{Binding Pressings}" SelectedItem="{Binding PressingChoisi}"
+                                      DisplayMemberPath="Nom" MinHeight="40"
+                                      IsEnabled="{Binding PressingModifiable}"/>
+						</StackPanel>
 
 						<TextBlock Text="Mot de passe (nouveau compte ou réinitialisation)"
                                    Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
