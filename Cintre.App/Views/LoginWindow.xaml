@@ -38,6 +38,14 @@
                             <CubicEase EasingMode="EaseOut"/>
                         </DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
+
+                    <DoubleAnimation Storyboard.TargetName="CintreRotation" Storyboard.TargetProperty="Angle"
+                                     From="-11" To="11" Duration="0:0:2.4"
+                                     AutoReverse="True" RepeatBehavior="Forever">
+                        <DoubleAnimation.EasingFunction>
+                            <SineEase EasingMode="EaseInOut"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
                 </Storyboard>
             </BeginStoryboard>
         </EventTrigger>
@@ -50,60 +58,74 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== Panneau gauche : marque, vagues, bulles ===== -->
-        <Border Background="{StaticResource PrimaireBrush}" ClipToBounds="True">
-            <Grid>
-                <Canvas>
-                    <!-- Deux vagues de sens opposés ; la forme se répète tous les 360 pixels -->
-                    <Path Canvas.Top="400" Fill="{StaticResource PrimaireFonceBrush}" Opacity="0.55"
-                          Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
-                        <Path.RenderTransform>
-                            <TranslateTransform x:Name="Vague1Deplacement" X="0"/>
-                        </Path.RenderTransform>
-                    </Path>
-                    <Path Canvas.Top="440" Fill="White" Opacity="0.12"
-                          Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
-                        <Path.RenderTransform>
-                            <TranslateTransform x:Name="Vague2Deplacement" X="-360"/>
-                        </Path.RenderTransform>
-                    </Path>
+        <Grid Grid.Column="0">
+            <Border Background="{StaticResource PrimaireBrush}" ClipToBounds="True">
+                <Grid>
+                    <Canvas>
+                        <!-- Deux vagues de sens opposés ; la forme se répète tous les 360 pixels -->
+                        <Path Canvas.Top="400" Fill="{StaticResource PrimaireFonceBrush}" Opacity="0.55"
+                              Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
+                            <Path.RenderTransform>
+                                <TranslateTransform x:Name="Vague1Deplacement" X="0"/>
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path Canvas.Top="440" Fill="White" Opacity="0.12"
+                              Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
+                            <Path.RenderTransform>
+                                <TranslateTransform x:Name="Vague2Deplacement" X="-360"/>
+                            </Path.RenderTransform>
+                        </Path>
 
-                    <!-- Bulles qui montent lentement -->
-                    <Ellipse Canvas.Left="50" Canvas.Top="560" Width="18" Height="18" Fill="White" Opacity="0.18">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle1Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="120" Canvas.Top="560" Width="10" Height="10" Fill="White" Opacity="0.22">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle2Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="200" Canvas.Top="560" Width="24" Height="24" Fill="White" Opacity="0.12">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle3Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="270" Canvas.Top="560" Width="12" Height="12" Fill="White" Opacity="0.2">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle4Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="320" Canvas.Top="560" Width="16" Height="16" Fill="White" Opacity="0.15">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle5Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                    <Ellipse Canvas.Left="160" Canvas.Top="560" Width="8" Height="8" Fill="White" Opacity="0.25">
-                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle6Deplacement"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                </Canvas>
+                        <!-- Bulles qui montent lentement -->
+                        <Ellipse Canvas.Left="50" Canvas.Top="560" Width="18" Height="18" Fill="White" Opacity="0.18">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle1Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="120" Canvas.Top="560" Width="10" Height="10" Fill="White" Opacity="0.22">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle2Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="200" Canvas.Top="560" Width="24" Height="24" Fill="White" Opacity="0.12">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle3Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="270" Canvas.Top="560" Width="12" Height="12" Fill="White" Opacity="0.2">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle4Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="320" Canvas.Top="560" Width="16" Height="16" Fill="White" Opacity="0.15">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle5Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Canvas.Left="160" Canvas.Top="560" Width="8" Height="8" Fill="White" Opacity="0.25">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle6Deplacement"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                    </Canvas>
 
-                <StackPanel Margin="44,48,44,0" VerticalAlignment="Top">
-                    <Border Width="56" Height="56" CornerRadius="16" Background="White" Opacity="0.95" HorizontalAlignment="Left">
-                        <Viewbox Width="30" Height="30">
-                            <Canvas Width="24" Height="24">
-                                <Path Data="{StaticResource IconCintre}" Stroke="{StaticResource PrimaireBrush}" StrokeThickness="1.8"
-                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
-                    <TextBlock Text="Cintré" FontSize="40" FontWeight="SemiBold" Foreground="White" Margin="0,22,0,0"/>
-                    <TextBlock Text="Gestion de pressing" FontSize="16" Foreground="White" Opacity="0.85" Margin="0,4,0,0"/>
-                    <TextBlock Text="Dépôt, suivi et retrait de vos commandes, au même endroit."
-                               TextWrapping="Wrap" Foreground="White" Opacity="0.65" Margin="0,28,0,0"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+                <!-- Cintre qui balance, plongé à moitié dans la première vague -->
+                <Viewbox Width="120" Height="120" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                         Margin="0,0,0,150" RenderTransformOrigin="0.5,0.15">
+                    <Viewbox.RenderTransform>
+                        <RotateTransform x:Name="CintreRotation" Angle="0"/>
+                    </Viewbox.RenderTransform>
+                    <Canvas Width="24" Height="24">
+                        <Path Data="{StaticResource IconCintre}" Stroke="White" StrokeThickness="1.4"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Canvas>
+                </Viewbox>
+
+                    <StackPanel Margin="44,48,44,0" VerticalAlignment="Top">
+                        <Border Width="56" Height="56" CornerRadius="16" Background="White" Opacity="0.95" HorizontalAlignment="Left">
+                            <Viewbox Width="30" Height="30">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconCintre}" Stroke="{StaticResource PrimaireBrush}" StrokeThickness="1.8"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock Text="Cintré" FontSize="40" FontWeight="SemiBold" Foreground="White" Margin="0,22,0,0"/>
+                        <TextBlock Text="Gestion de pressing" FontSize="16" Foreground="White" Opacity="0.85" Margin="0,4,0,0"/>
+                        <TextBlock Text="Dépôt, suivi et retrait de vos commandes, au même endroit."
+                                   TextWrapping="Wrap" Foreground="White" Opacity="0.65" Margin="0,28,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
 
         <!-- ===== Formulaire ===== -->
         <Grid Grid.Column="1">
