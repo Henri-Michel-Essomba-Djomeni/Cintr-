@@ -1,33 +1,134 @@
 ﻿<Window x:Class="Cintre.App.Views.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Cintré · Connexion" Width="460" SizeToContent="Height"
+        Title="Cintré · Connexion" Width="900" Height="560"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        Background="{StaticResource FondBrush}"
-        FontFamily="Segoe UI" FontSize="14" Foreground="{StaticResource TexteBrush}">
+        Background="{StaticResource CarteBrush}"
+        FontFamily="Segoe UI" FontSize="14"
+        Foreground="{StaticResource TexteBrush}">
 
-    <StackPanel Margin="32">
-        <TextBlock Text="Cintré" Style="{StaticResource TitrePage}"
-                   HorizontalAlignment="Center" Margin="0,8,0,0"/>
-        <TextBlock Text="Connecte-toi pour continuer" Style="{StaticResource Legende}"
-                   HorizontalAlignment="Center" Margin="0,8,0,0"/>
+    <!-- Vagues et bulles du panneau gauche, apparition du formulaire à droite -->
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+            <BeginStoryboard>
+                <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Vague1Deplacement" Storyboard.TargetProperty="X"
+                                     From="0" To="-360" Duration="0:0:7" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Vague2Deplacement" Storyboard.TargetProperty="X"
+                                     From="-360" To="0" Duration="0:0:11" RepeatBehavior="Forever"/>
 
-        <Border Style="{StaticResource Carte}" Margin="0,24,0,0">
-            <StackPanel>
-                <TextBlock Text="Identifiant" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
-                <TextBox x:Name="TxtLogin" Style="{StaticResource ChampTexte}"
+                    <DoubleAnimation Storyboard.TargetName="Bulle1Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:9" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Bulle2Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:13" BeginTime="0:0:2" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Bulle3Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:11" BeginTime="0:0:4" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Bulle4Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:15" BeginTime="0:0:1" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Bulle5Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:10" BeginTime="0:0:6" RepeatBehavior="Forever"/>
+                    <DoubleAnimation Storyboard.TargetName="Bulle6Deplacement" Storyboard.TargetProperty="Y"
+                                     From="0" To="-580" Duration="0:0:12" BeginTime="0:0:3" RepeatBehavior="Forever"/>
+
+                    <DoubleAnimation Storyboard.TargetName="Formulaire" Storyboard.TargetProperty="Opacity"
+                                     From="0" To="1" Duration="0:0:0.5"/>
+                    <DoubleAnimation Storyboard.TargetName="FormulaireDeplacement" Storyboard.TargetProperty="Y"
+                                     From="24" To="0" Duration="0:0:0.5">
+                        <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseOut"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Panneau gauche : marque, vagues, bulles ===== -->
+        <Border Background="{StaticResource PrimaireBrush}" ClipToBounds="True">
+            <Grid>
+                <Canvas>
+                    <!-- Deux vagues de sens opposés ; la forme se répète tous les 360 pixels -->
+                    <Path Canvas.Top="400" Fill="{StaticResource PrimaireFonceBrush}" Opacity="0.55"
+                          Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
+                        <Path.RenderTransform>
+                            <TranslateTransform x:Name="Vague1Deplacement" X="0"/>
+                        </Path.RenderTransform>
+                    </Path>
+                    <Path Canvas.Top="440" Fill="White" Opacity="0.12"
+                          Data="M0,40 C60,0 120,0 180,40 S300,80 360,40 S480,0 540,40 S660,80 720,40 S840,0 900,40 S1020,80 1080,40 L1080,300 L0,300 Z">
+                        <Path.RenderTransform>
+                            <TranslateTransform x:Name="Vague2Deplacement" X="-360"/>
+                        </Path.RenderTransform>
+                    </Path>
+
+                    <!-- Bulles qui montent lentement -->
+                    <Ellipse Canvas.Left="50" Canvas.Top="560" Width="18" Height="18" Fill="White" Opacity="0.18">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle1Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="120" Canvas.Top="560" Width="10" Height="10" Fill="White" Opacity="0.22">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle2Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="200" Canvas.Top="560" Width="24" Height="24" Fill="White" Opacity="0.12">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle3Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="270" Canvas.Top="560" Width="12" Height="12" Fill="White" Opacity="0.2">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle4Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="320" Canvas.Top="560" Width="16" Height="16" Fill="White" Opacity="0.15">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle5Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="160" Canvas.Top="560" Width="8" Height="8" Fill="White" Opacity="0.25">
+                        <Ellipse.RenderTransform><TranslateTransform x:Name="Bulle6Deplacement"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                </Canvas>
+
+                <StackPanel Margin="44,48,44,0" VerticalAlignment="Top">
+                    <Border Width="56" Height="56" CornerRadius="16" Background="White" Opacity="0.95" HorizontalAlignment="Left">
+                        <Viewbox Width="30" Height="30">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource IconCintre}" Stroke="{StaticResource PrimaireBrush}" StrokeThickness="1.8"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Border>
+                    <TextBlock Text="Cintré" FontSize="40" FontWeight="SemiBold" Foreground="White" Margin="0,22,0,0"/>
+                    <TextBlock Text="Gestion de pressing" FontSize="16" Foreground="White" Opacity="0.85" Margin="0,4,0,0"/>
+                    <TextBlock Text="Dépôt, suivi et retrait de vos commandes, au même endroit."
+                               TextWrapping="Wrap" Foreground="White" Opacity="0.65" Margin="0,28,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Formulaire ===== -->
+        <Grid Grid.Column="1">
+            <StackPanel x:Name="Formulaire" Width="340" VerticalAlignment="Center" Opacity="0">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="FormulaireDeplacement" Y="24"/>
+                </StackPanel.RenderTransform>
+
+                <TextBlock Text="Connexion" Style="{StaticResource TitrePage}"/>
+                <TextBlock Text="Connecte-toi pour continuer." Style="{StaticResource Legende}" Margin="0,6,0,28" FontSize="14"/>
+
+                <TextBlock Text="Identifiant" Style="{StaticResource Legende}"/>
+                <TextBox x:Name="TxtLogin" Style="{StaticResource ChampTexte}" Margin="0,6,0,0"
                          Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}"/>
 
-                <TextBlock Text="Mot de passe" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-                <PasswordBox x:Name="TxtMotDePasse" Style="{StaticResource ChampMotDePasse}"/>
+                <TextBlock Text="Mot de passe" Style="{StaticResource Legende}" Margin="0,18,0,0"/>
+                <PasswordBox x:Name="ChampMdp" Style="{StaticResource ChampMotDePasse}" Margin="0,6,0,0"/>
 
-                <TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreur}"/>
+                <TextBlock Text="{Binding MessageErreur}" Style="{StaticResource MessageErreur}" Margin="2,10,0,0"/>
 
-                <Button Content="Se connecter" Style="{StaticResource BoutonPrimaire}"
-                        IsDefault="True" Margin="0,24,0,0"
+                <Button Content="Se connecter" Style="{StaticResource BoutonPrimaire}" Margin="0,22,0,0"
+                        IsDefault="True"
                         Command="{Binding ConnecterCommand}"
-                        CommandParameter="{Binding ElementName=TxtMotDePasse}"/>
+                        CommandParameter="{Binding ElementName=ChampMdp}"/>
             </StackPanel>
-        </Border>
-    </StackPanel>
+        </Grid>
+    </Grid>
 </Window>
