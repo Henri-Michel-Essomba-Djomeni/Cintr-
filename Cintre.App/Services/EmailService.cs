@@ -1,5 +1,5 @@
 using System.IO;
-using System.Text.Json;
+using Cintre.App.Models;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -7,36 +7,36 @@ using MimeKit;
 namespace Cintre.App.Services;
 
 // Propriétaire : Belvian (T55)
-// Envoie un email par SMTP (MailKit), avec une pièce jointe facultative (le PDF du ticket).
-// Les identifiants viennent de la section "Email" de appsettings.json (jamais commité).
+// Envoie un email par SMTP (MailKit). Ne lève jamais d'exception : le résultat est (ok, message lisible).
 public static class EmailService
 {
-    private sealed class ConfigEmail
-    {
-        public string Host = "";
-        public int Port = 587;
-        public string Utilisateur = "";
-        public string MotDePasse = "";
-        public string Expediteur = "";
-        public string NomExpediteur = "Cintré";
-    }
+    // Vrai si Serveur, Port, Utilisateur, MotDePasse et Expediteur sont renseignés
+    public static bool EstConfigure() => EstComplete(ConfigService.ObtenirEmail());
 
-    // Vrai si appsettings.json contient une section "Email" complète
-    public static bool EstConfigure => Lire() != null;
+    private static bool EstComplete(ConfigEmail c)
+        => !string.IsNullOrWhiteSpace(c.Serveur)
+           && c.Port > 0
+           && !string.IsNullOrWhiteSpace(c.Utilisateur)
+           && !string.IsNullOrWhiteSpace(c.MotDePasse)
+           && !string.IsNullOrWhiteSpace(c.Expediteur);
 
-    // Envoi synchrone. Retourne (réussi, message à afficher).
-    public static (bool ok, string message) Envoyer(
-        string destinataire, string sujet, string corps, string? cheminPieceJointe = null)
+    // Envoi en tâche de fond : l'écran ne gèle pas
+    public static Task<(bool ok, string message)> EnvoyerAsync(
+        string destinataire, string sujet, string corps, IEnumerable<PieceJointe> pieces)
+        => Task.Run(() => Envoyer(ConfigService.ObtenirEmail(), destinataire, sujet, corps, pieces));
+
+    // Test depuis l'écran Paramètres, avec la configuration saisie (pas encore enregistrée)
+    public static Task<(bool ok, string message)> TesterAsync(ConfigEmail config, string destinataire)
+        => Task.Run(() => Envoyer(config, destinataire, "Test Cintré",
+            "Bonjour, ceci est un message de test envoyé depuis Cintré.", Array.Empty<PieceJointe>()));
+
+    private static (bool ok, string message) Envoyer(
+        ConfigEmail config, string destinataire, string sujet, string corps, IEnumerable<PieceJointe> pieces)
     {
         if (string.IsNullOrWhiteSpace(destinataire))
             return (false, "Ce client n'a pas d'adresse email.");
-
-        var config = Lire();
-        if (config == null)
+        if (!EstComplete(config))
             return (false, "L'envoi d'email n'est pas configuré sur ce PC.");
-
-        if (cheminPieceJointe != null && !File.Exists(cheminPieceJointe))
-            return (false, "La pièce jointe est introuvable.");
 
         try
         {
@@ -45,37 +45,45 @@ public static class EmailService
             message.To.Add(MailboxAddress.Parse(destinataire.Trim()));
             message.Subject = sujet;
 
-            var corpsMessage = new BodyBuilder { TextBody = corps };
-            if (cheminPieceJointe != null)
-                corpsMessage.Attachments.Add(cheminPieceJointe);
-            message.Body = corpsMessage.ToMessageBody();
+            var constructeur = new BodyBuilder { TextBody = corps };
+            foreach (var p in pieces)
+                constructeur.Attachments.Add(p.NomFichier, p.Contenu, ContentType.Parse(p.TypeMime));
+            message.Body = constructeur.ToMessageBody();
 
             using var client = new SmtpClient();
-            client.Timeout = 15000;   // 15 secondes max : on ne bloque pas l'écran indéfiniment
+            client.Timeout = 15000;   // 15 secondes au plus : on ne bloque jamais l'utilisateur
 
-            // 465 = chiffrement dès la connexion ; 587 (et les autres) = STARTTLS
-            var securite = config.Port == 465
-                ? SecureSocketOptions.SslOnConnect
-                : SecureSocketOptions.StartTls;
+            // 465 = chiffrement dès la connexion ; les autres ports (587) = STARTTLS
+            var securite = !config.ActiverSsl
+                ? SecureSocketOptions.None
+                : config.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
 
-            client.Connect(config.Host, config.Port, securite);
-            client.Authenticate(config.Utilisateur, config.MotDePasse);
+            client.Connect(config.Serveur.Trim(), config.Port, securite);
+            client.Authenticate(config.Utilisateur.Trim(), config.MotDePasse);
             client.Send(new SmtpSendRequest(message));
             client.Disconnect(true);
 
             return (true, "Email envoyé.");
         }
-        catch (FormatException)
+        catch (FormatException)   // couvre aussi ParseException (adresse mal formée)
         {
-            return (false, "L'adresse email du client n'est pas valide.");
-        }
-        catch (SslHandshakeException)
-        {
-            return (false, "Connexion sécurisée refusée. Un antivirus ou le réseau bloque peut-être l'envoi.");
+            return (false, "L'adresse email n'est pas valide.");
         }
         catch (MailKit.Security.AuthenticationException)
         {
             return (false, "Identifiant ou mot de passe d'envoi refusé par le serveur email.");
+        }
+        catch (SslHandshakeException)
+        {
+            return (false, "Connexion sécurisée refusée. Vérifie le port (587 recommandé), l'antivirus et le réseau.");
+        }
+        catch (SmtpProtocolException)
+        {
+            return (false, "Le serveur email a coupé la connexion. Vérifie le port (587 recommandé), l'antivirus et le réseau.");
+        }
+        catch (SmtpCommandException ex)
+        {
+            return (false, "Le serveur email a refusé l'envoi (" + ex.StatusCode + ").");
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException
                                       or IOException
@@ -89,55 +97,4 @@ public static class EmailService
             return (false, "Envoi impossible : " + ex.Message);
         }
     }
-
-    // Même chose sans geler l'interface : à utiliser depuis les écrans
-    public static Task<(bool ok, string message)> EnvoyerAsync(
-        string destinataire, string sujet, string corps, string? cheminPieceJointe = null)
-        => Task.Run(() => Envoyer(destinataire, sujet, corps, cheminPieceJointe));
-
-    // ---------- Lecture de la configuration ----------
-
-    private static ConfigEmail? Lire()
-    {
-        try
-        {
-            var chemin = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-            if (!File.Exists(chemin)) return null;
-
-            var options = new JsonDocumentOptions
-            {
-                CommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true
-            };
-            using var doc = JsonDocument.Parse(File.ReadAllText(chemin), options);
-
-            if (!doc.RootElement.TryGetProperty("Email", out var section)) return null;
-
-            var c = new ConfigEmail
-            {
-                Host = Texte(section, "Host") ?? "",
-                Utilisateur = Texte(section, "Utilisateur") ?? "",
-                MotDePasse = Texte(section, "MotDePasse") ?? ""
-            };
-            c.Expediteur = Texte(section, "Expediteur") ?? c.Utilisateur;
-            c.NomExpediteur = Texte(section, "NomExpediteur") ?? c.NomExpediteur;
-            if (section.TryGetProperty("Port", out var p) && p.TryGetInt32(out var port))
-                c.Port = port;
-
-            // Configuration incomplète : on considère l'email comme non configuré
-            if (c.Host == "" || c.Utilisateur == "" || c.MotDePasse == "" || c.Expediteur == "")
-                return null;
-
-            return c;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static string? Texte(JsonElement section, string nom)
-        => section.TryGetProperty(nom, out var v) && v.ValueKind == JsonValueKind.String
-            ? v.GetString()
-            : null;
 }
