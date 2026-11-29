@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Cintre.App.Helpers;
 using Cintre.App.Models;
 
 namespace Cintre.App.Services
@@ -40,7 +41,8 @@ namespace Cintre.App.Services
             doc.Blocks.Add(Separateur());
 
             // Numéro de ticket en gros : c'est ce que le client présentera au retrait
-            doc.Blocks.Add(Centre(c.NumeroTicket, 16, true));
+            doc.Blocks.Add(Centre(c.NumeroTicket, 16, true)); 
+            AjouterQr(doc, c.NumeroTicket);
             doc.Blocks.Add(Ligne("Date : " + c.DateDepot.ToString("dd/MM/yyyy HH:mm", Fr)));
             doc.Blocks.Add(Ligne("Client : " + c.ClientNom));
             if (c.Urgent) doc.Blocks.Add(Ligne("*** URGENT ***", true));
@@ -108,6 +110,33 @@ namespace Cintre.App.Services
         }
 
         // ---------- Petits outils de mise en page ----------
+        // QR code du numéro de ticket, scanné au retrait. Si la génération échoue,
+        // le ticket s'imprime quand même, sans QR et sans erreur visible.
+        private static void AjouterQr(FlowDocument doc, string numeroTicket)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(numeroTicket)) return;
+
+                var image = new Image
+                {
+                    Source = QrHelper.GenererQr(numeroTicket),
+                    Width = 113,   // environ 3 cm
+                    Height = 113,
+                    Stretch = Stretch.Uniform,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                // pixels nets, sans lissage : le QR reste lisible une fois imprimé
+                RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+
+                doc.Blocks.Add(new BlockUIContainer(image) { Margin = new Thickness(0, 4, 0, 2) });
+                doc.Blocks.Add(Centre("Présentez ce code au retrait", 10, false));
+            }
+            catch
+            {
+                // pas de QR : le ticket reste imprimable sans lui
+            }
+        }
 
         private static string Montant(decimal valeur, string devise)
         {
