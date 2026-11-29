@@ -43,6 +43,7 @@
             <DockPanel>
                 <!-- Logo -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,28,24,28">
+                <StackPanel x:Name="ZoneSelecteurPressing" DockPanel.Dock="Top" Margin="24,0,24,16"/>
                     <Viewbox Width="30" Height="30" RenderTransformOrigin="0.5,0.15">
                         <Viewbox.RenderTransform>
                             <RotateTransform x:Name="balancier" Angle="0"/>
@@ -96,6 +97,9 @@
                                      helpers:Icone.Geometrie="{StaticResource IconUtilisateurs}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Paramètres" Tag="Parametres" Click="Menu_Click"
                                      helpers:Icone.Geometrie="{StaticResource IconParametres}"/>
+                        <RadioButton x:Name="MenuPressings" Style="{StaticResource ItemMenu}" Content="Pressings"
+                                     Tag="Pressings" Click="Menu_Click" Visibility="Collapsed"
+                                     helpers:Icone.Geometrie="{StaticResource IconPressings}"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
