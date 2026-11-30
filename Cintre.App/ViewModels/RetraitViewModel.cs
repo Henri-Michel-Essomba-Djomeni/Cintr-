@@ -19,6 +19,9 @@ public class LigneAffichage
 // Propriétaire : Valdez
 public class RetraitViewModel : ViewModelBase
 {
+    // Mémorise qu'un téléphone s'est déjà connecté dans la session tant que le serveur tourne
+    private static bool _telephoneDejaConnecte;
+
     private string _ticketSaisi = "";
     private string _montantSaisi = "";
     private string _messageErreur = "";
@@ -28,6 +31,12 @@ public class RetraitViewModel : ViewModelBase
 
     // Vrai pendant une recherche ou un retrait : les scans reçus alors sont ignorés (T35)
     private bool _occupe;
+
+    // Évite les doubles abonnements si Loaded se déclenche plusieurs fois (T51)
+    private bool _abonneScanMobile;
+
+    // Vrai quand un téléphone s'est connecté au serveur de scan (T51)
+    private bool _telephoneEstConnecte;
 
     // Déclenché quand le linge a été remis : la vue joue l'animation de succès
     public event Action? RetraitReussi;
@@ -41,12 +50,88 @@ public class RetraitViewModel : ViewModelBase
     public RelayCommand RechercherCommand { get; }
     public RelayCommand EncaisserCommand { get; }
     public RelayCommand RemettreCommand { get; }
+    public RelayCommand JumelerCommand { get; }
 
     public RetraitViewModel()
     {
         RechercherCommand = new RelayCommand(_ => Rechercher());
         EncaisserCommand = new RelayCommand(_ => Encaisser(), _ => PeutPayer);
         RemettreCommand = new RelayCommand(_ => Remettre(), _ => PeutRemettre);
+        JumelerCommand = new RelayCommand(_ => OuvrirJumelage());
+    }
+
+    // ===== Scan mobile (T51) =====
+
+    /// Point vert à côté du bouton « Utiliser mon téléphone » quand un téléphone est connecté.
+    public bool TelephoneEstConnecte
+    {
+        get => _telephoneEstConnecte;
+        private set => SetProperty(ref _telephoneEstConnecte, value);
+    }
+
+    /// Appelé par la vue au Loaded : s'abonne aux événements du serveur de scan mobile.
+    public void SAbonnerAuScanMobile()
+    {
+        // Conserve le voyant vert si on revient sur l'écran alors que le serveur tourne déjà
+        TelephoneEstConnecte = ScanServeurService.EstDemarre && _telephoneDejaConnecte;
+
+        if (_abonneScanMobile) return;
+        _abonneScanMobile = true;
+        ScanServeurService.TicketRecu += OnTicketRecu;
+        ScanServeurService.TelephoneConnecte += OnTelephoneConnecte;
+    }
+
+    /// Appelé par la vue au Unloaded : coupe les abonnements pour ignorer les scans hors de cet écran.
+    public void SeDesabonnerDuScanMobile()
+    {
+        if (!_abonneScanMobile) return;
+        _abonneScanMobile = false;
+        ScanServeurService.TicketRecu -= OnTicketRecu;
+        ScanServeurService.TelephoneConnecte -= OnTelephoneConnecte;
+    }
+
+    /// Réception d'un ticket scanné depuis le téléphone (déjà exécuté sur le thread d'interface).
+    private void OnTicketRecu(string ticket)
+    {
+        if (_occupe) return;
+
+        MarquerTelephoneConnecte();
+        TicketSaisi = ticket;
+        ToastService.Info($"Ticket reçu du téléphone : {ticket}");
+        Rechercher();
+    }
+
+    /// Signale qu'un téléphone a ouvert la page de scan.
+    private void OnTelephoneConnecte() => MarquerTelephoneConnecte();
+
+    private void MarquerTelephoneConnecte()
+    {
+        _telephoneDejaConnecte = true;
+        TelephoneEstConnecte = true;
+    }
+
+    /// Démarre le serveur si besoin, puis ouvre la fenêtre modale de jumelage.
+    private void OuvrirJumelage()
+    {
+        try
+        {
+            if (!ScanServeurService.EstDemarre && !ScanServeurService.Demarrer())
+                return; // Le service a déjà affiché un toast explicatif
+
+            var fenetre = new Views.JumelageWindow();
+
+            var proprietaire = Application.Current?.MainWindow;
+            if (proprietaire is { IsLoaded: true, IsVisible: true })
+                fenetre.Owner = proprietaire;
+            else
+                fenetre.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+            fenetre.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("Impossible d'ouvrir le jumelage téléphone : " + ex.Message);
+        }
     }
 
     // ===== Saisies =====
