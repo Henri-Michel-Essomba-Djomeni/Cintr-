@@ -19,12 +19,20 @@
                 <StackPanel>
                     <TextBlock Text="{Binding Salutation}" Style="{StaticResource TitrePage}"/>
                     <TextBlock Text="{Binding DateTexte}" Foreground="{StaticResource TexteDiscretBrush}" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding Contexte}" FontWeight="SemiBold" Margin="0,2,0,0"
+                               Foreground="{StaticResource PrimaireBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Retrait" Style="{StaticResource BoutonSecondaire}"
-                            Command="{Binding CommandeRetrait}"/>
+                            Command="{Binding CommandeRetrait}"
+                            IsEnabled="{Binding PeutCreer}"
+                            ToolTipService.ShowOnDisabled="True"
+                            ToolTip="Choisis d'abord un pressing dans le menu"/>
                     <Button Content="Nouveau dépôt" Style="{StaticResource BoutonPrimaire}"
-                            Margin="8,0,0,0" Command="{Binding CommandeNouveauDepot}"/>
+                            Margin="8,0,0,0" Command="{Binding CommandeNouveauDepot}"
+                            IsEnabled="{Binding PeutCreer}"
+                            ToolTipService.ShowOnDisabled="True"
+                            ToolTip="Choisis d'abord un pressing dans le menu"/>
                 </StackPanel>
             </Grid>
 
@@ -33,6 +41,12 @@
                     Visibility="{Binding DonneesDemo, Converter={StaticResource BoolVersVisible}}">
                 <TextBlock Text="Données de démonstration : StatsService ou CommandeRepository ne sont pas encore branchés."
                            FontSize="12" Foreground="{StaticResource TexteBrush}" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Background="{StaticResource SurvolBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+                    Visibility="{Binding EstVueConsolidee, Converter={StaticResource BoolVersVisible}}">
+                <TextBlock Text="Vue consolidée : les chiffres additionnent tous les pressings."
+                           FontSize="12" Foreground="{StaticResource TexteBrush}"/>
             </Border>
 
             <!-- Les 4 cartes de chiffres -->
