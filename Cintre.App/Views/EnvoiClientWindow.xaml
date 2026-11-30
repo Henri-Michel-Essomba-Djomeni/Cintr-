@@ -1,0 +1,70 @@
+<Window x:Class="Cintre.App.Views.EnvoiClientWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </Window.Resources>
+    <Border Margin="24" Style="{StaticResource Carte}" Padding="28"
+            MouseLeftButtonDown="Fond_MouseLeftButtonDown">
+        <StackPanel Width="400">
+            <TextBlock Text="{Binding Titre}" Style="{StaticResource TitreCarte}"/>
+            <TextBlock Text="{Binding Resume}" Style="{StaticResource Legende}"
+                       Margin="0,6,0,0" TextWrapping="Wrap"/>
+
+            <!-- Impression (dépôt seulement) -->
+            <Grid Margin="0,20,0,0" Visibility="{Binding ImpressionVisible, Converter={StaticResource BoolVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="Imprimer le ticket" Style="{StaticResource CaseCocher}"
+                          IsChecked="{Binding Imprimer}"/>
+                <TextBlock Grid.Column="1" Text="{Binding EtatImpression}" Style="{StaticResource Legende}"
+                           HorizontalAlignment="Right"/>
+            </Grid>
+
+            <!-- Email -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <CheckBox Content="Email (PDF en pièce jointe)" Style="{StaticResource CaseCocher}"
+                              IsEnabled="{Binding EmailDisponible}" IsChecked="{Binding EmailCoche}"/>
+                    <TextBlock Text="{Binding EmailInfo}" Style="{StaticResource Legende}" Margin="28,2,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding EtatEmail}" Style="{StaticResource Legende}"
+                           HorizontalAlignment="Right"/>
+            </Grid>
+
+            <!-- WhatsApp -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <CheckBox Content="WhatsApp (image du ticket)" Style="{StaticResource CaseCocher}"
+                              IsEnabled="{Binding WhatsAppDisponible}" IsChecked="{Binding WhatsAppCoche}"/>
+                    <TextBlock Text="{Binding WhatsAppInfo}" Style="{StaticResource Legende}" Margin="28,2,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding EtatWhatsApp}" Style="{StaticResource Legende}"
+                           HorizontalAlignment="Right"/>
+            </Grid>
+
+            <TextBlock Text="WhatsApp : colle l'image avec Ctrl+V, puis appuie sur Envoyer"
+                       Style="{StaticResource Legende}" Margin="0,12,0,0" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                <Button Content="Passer" Style="{StaticResource BoutonSecondaire}"
+                        Command="{Binding PasserCommand}" IsCancel="True"/>
+                <Button Content="Envoyer" Style="{StaticResource BoutonPrimaire}" Margin="10,0,0,0"
+                        Command="{Binding EnvoyerCommand}" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

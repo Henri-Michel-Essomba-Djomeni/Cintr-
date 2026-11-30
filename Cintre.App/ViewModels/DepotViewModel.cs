@@ -506,19 +506,22 @@ public class DepotViewModel : ViewModelBase
         if (commande.RemisePourcent > 0)
             ConsommerPoints(commande.ClientId);
 
+        var clientPourEnvoi = ClientChoisi;
         Reinitialiser();
         Info = $"Dépôt enregistré : {commande.NumeroTicket} · total {Fcfa(commande.MontantTotal)}";
-        // Proposer l'impression du ticket (T22)
+        // T54 : fenêtre « Envoyer au client » (impression, email, WhatsApp)
+        // Fermer ou passer ne change jamais le dépôt déjà enregistré.
         try
         {
             // on relit la commande pour avoir les lignes et le nom du client complets
-            var aImprimer = CommandeRepository.ObtenirParId(idCommande) ?? commande;
-            if (MessageService.Confirmer("Imprimer le ticket ?"))
-                TicketService.Imprimer(aImprimer);
+            var aEnvoyer = CommandeRepository.ObtenirParId(idCommande) ?? commande;
+            var fenetre = new Cintre.App.Views.EnvoiClientWindow(
+                EvenementNotification.Depot, aEnvoyer, clientPourEnvoi);
+            fenetre.ShowDialog();
         }
         catch (Exception ex)
         {
-            MessageService.Erreur("Impossible d'imprimer le ticket : " + ex.Message);
+            ToastService.Erreur("Impossible d'ouvrir la fenêtre d'envoi : " + ex.Message);
         }
     }
 
