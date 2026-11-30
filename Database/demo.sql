@@ -1,3 +1,4 @@
+SELECT set_config('app.pressing_id', '1', false);
 -- Données de démonstration Cintré. À lancer à la main (pgAdmin ou psql), jamais embarqué dans l'application.
 -- Prérequis : avoir lancé l'application une fois (elle crée les tables et l'utilisateur admin).
 -- Relançable sans danger : si les données de démo existent déjà, il ne fait rien.
@@ -32,7 +33,7 @@ BEGIN
     ('Boris Kamga',        '+237 655 98 76 54', 'boris.kamga@example.com',   'Nlongkak, Yaoundé',        7, NOW() - INTERVAL '15 days'),
     ('Marie Ngo Bayiha',   '+237 670 65 43 21', NULL,                         'Omnisports, Yaoundé',     26, NOW() - INTERVAL '35 days'),
     ('Hervé Ndongo',       '+237 699 01 02 03', 'herve.ndongo@example.com',  'Mendong, Yaoundé',         4, NOW() - INTERVAL '10 days')
-  ON CONFLICT (telephone) DO NOTHING;
+  ON CONFLICT (pressing_id, telephone) DO NOTHING;
 
   -- ===== Commandes (jours_depot = il y a combien de jours ; jours_retrait = -1 si pas retirée ;
   --                  pct = part déjà payée en % ; mode = mode du paiement) =====
