@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 *.swp
 
 appsettings.json
+
+# Installateur Inno Setup (le .exe généré, à ne pas commiter)
+Installer/Output/
