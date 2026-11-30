@@ -14,9 +14,11 @@ public static class CommandeRepository
     private const string SqlBase =
         @"SELECT c.id, c.numero_ticket, c.client_id, c.utilisateur_id, c.date_depot,
                  c.date_prevue, c.date_retrait, c.statut, c.urgent, c.remise_pourcent,
-                 c.montant_total, c.montant_paye, c.remarque, cl.nom AS client_nom
+                 c.montant_total, c.montant_paye, c.remarque, cl.nom AS client_nom,
+                 c.pressing_id, p.nom AS pressing_nom
           FROM commande c
-          JOIN client cl ON cl.id = c.client_id";
+          JOIN client cl ON cl.id = c.client_id
+          LEFT JOIN pressing p ON p.id = c.pressing_id";
 
     // Les colonnes sont de type « timestamp » (sans fuseau) : on envoie des dates sans Kind
     // pour éviter toute erreur de conversion avec Npgsql.
@@ -38,15 +40,17 @@ public static class CommandeRepository
         if (string.IsNullOrWhiteSpace(c.NumeroTicket))
             c.NumeroTicket = CommandeService.GenererNumeroTicket();
 
-        try
+        // Doublon de ticket (deux caisses en même temps) : on recalcule et on réessaie, 3 fois au plus
+        for (int essai = 1; ; essai++)
         {
-            return CreerUneFois(c);
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-            // doublon de ticket : la transaction a été annulée, on recalcule et on réessaie
-            c.NumeroTicket = CommandeService.GenererNumeroTicket();
-            return CreerUneFois(c);
+            try
+            {
+                return CreerUneFois(c);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && essai < 3)
+            {
+                c.NumeroTicket = CommandeService.GenererNumeroTicket();
+            }
         }
     }
 
@@ -163,6 +167,17 @@ public static class CommandeRepository
 
         using var cx = DbConnectionFactory.Creer();
         return cx.Query<Commande>(sql, p).ToList();
+    }
+
+    // Prochain numéro du jour pour un préfixe (ex. "CNT-20261130-").
+    // La base ne renvoie que les tickets du pressing courant (sécurité par ligne).
+    public static int ObtenirProchainNumero(string prefixe)
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.ExecuteScalar<int>(
+            @"SELECT COALESCE(MAX(CAST(RIGHT(numero_ticket, 4) AS INT)), 0) + 1
+              FROM commande WHERE numero_ticket LIKE @motif",
+            new { motif = prefixe + "%" });
     }
 
     // Historique d'un client : les plus récentes d'abord.
