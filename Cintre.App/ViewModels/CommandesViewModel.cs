@@ -119,13 +119,46 @@ public class CommandesViewModel : ViewModelBase
             MessageService.Erreur("Ce changement de statut n'est pas autorisé.");
             return;
         }
+        var commandeId = _selection.Id;
+        var nouveauStatut = _suivant.Value;
         try
         {
-            CommandeRepository.ChangerStatut(_selection.Id, _suivant.Value, user.Id);
+            CommandeRepository.ChangerStatut(commandeId, nouveauStatut, user.Id);
             MessageService.Info("Statut mis à jour.");
             Actualiser();
         }
-        catch (Exception ex) { MessageService.Erreur(ex.Message); }
+        catch (Exception ex)
+        {
+            MessageService.Erreur(ex.Message);
+            return;
+        }
+
+        if (nouveauStatut == StatutCommande.Pret)
+            OuvrirEnvoiPret(commandeId);
+    }
+
+    // T56 : propose d'envoyer l'avis « commande prête » sans jamais bloquer le changement de statut
+    private static void OuvrirEnvoiPret(int commandeId)
+    {
+        try
+        {
+            // Relire la commande en base garantit un reste à payer à jour pour le message
+            var commande = CommandeRepository.ObtenirParId(commandeId);
+            var client = commande != null ? ClientRepository.ObtenirParId(commande.ClientId) : null;
+            if (commande == null || client == null)
+            {
+                ToastService.Info("Statut passé à Prêt, mais les données client sont indisponibles pour l'envoi.");
+                return;
+            }
+
+            var fenetre = new Cintre.App.Views.EnvoiClientWindow(
+                EvenementNotification.Pret, commande, client);
+            fenetre.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            ToastService.Info("Impossible d'ouvrir la fenêtre d'envoi : " + ex.Message);
+        }
     }
 
     private void Annuler()
