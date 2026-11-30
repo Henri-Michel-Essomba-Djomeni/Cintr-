@@ -213,8 +213,20 @@
             <Border x:Name="BandeauSucces" Margin="0,16,0,0" Padding="16,12" CornerRadius="12"
                     Background="{StaticResource SuccesBrush}"
                     Visibility="{Binding ASucces, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="{Binding MessageSucces}" Foreground="White"
-                           FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding MessageSucces}" Foreground="White"
+                               FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="Envoyer le reçu par WhatsApp"
+                            Margin="16,0,0,0" VerticalAlignment="Center"
+                            Style="{StaticResource BoutonSecondaire}"
+                            Command="{Binding EnvoyerWhatsAppCommand}"
+                            Visibility="{Binding PeutEnvoyerWhatsApp, Converter={StaticResource BoolVis}}"/>
+                </Grid>
             </Border>
 
         </StackPanel>

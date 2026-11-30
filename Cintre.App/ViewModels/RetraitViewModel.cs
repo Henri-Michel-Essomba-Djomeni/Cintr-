@@ -27,6 +27,7 @@ public class RetraitViewModel : ViewModelBase
     private string _messageErreur = "";
     private string _messageSucces = "";
     private Commande? _commande;
+    private Client? _client;
     private ModePaiement _mode = ModePaiement.Especes;
 
     // Vrai pendant une recherche ou un retrait : les scans reçus alors sont ignorés (T35)
@@ -51,6 +52,7 @@ public class RetraitViewModel : ViewModelBase
     public RelayCommand EncaisserCommand { get; }
     public RelayCommand RemettreCommand { get; }
     public RelayCommand JumelerCommand { get; }
+    public RelayCommand EnvoyerWhatsAppCommand { get; }
 
     public RetraitViewModel()
     {
@@ -58,6 +60,7 @@ public class RetraitViewModel : ViewModelBase
         EncaisserCommand = new RelayCommand(_ => Encaisser(), _ => PeutPayer);
         RemettreCommand = new RelayCommand(_ => Remettre(), _ => PeutRemettre);
         JumelerCommand = new RelayCommand(_ => OuvrirJumelage());
+        EnvoyerWhatsAppCommand = new RelayCommand(_ => EnvoyerRecuWhatsApp(), _ => PeutEnvoyerWhatsApp);
     }
 
     // ===== Scan mobile (T51) =====
@@ -241,6 +244,13 @@ public class RetraitViewModel : ViewModelBase
     public bool PeutRemettre =>
         _commande != null && _commande.Statut == StatutCommande.Pret && _commande.Reste <= 0;
 
+    // Le reçu WhatsApp n'est proposé qu'après un retrait effectif et si le client a un téléphone (T56)
+    public bool PeutEnvoyerWhatsApp =>
+        _commande != null
+        && _commande.Statut == StatutCommande.Retire
+        && _client != null
+        && !string.IsNullOrWhiteSpace(_client.Telephone);
+
     // Explique à l'utilisateur pourquoi le bouton "Remettre le linge" est (in)actif
     public string AideRetrait
     {
@@ -412,20 +422,121 @@ public class RetraitViewModel : ViewModelBase
             return;
         }
 
+        var commandeNotif = _commande;
+        bool rechargee = false;
         try
         {
             var maj = CommandeRepository.ObtenirParTicket(_commande.NumeroTicket);
-            if (maj != null) Charger(maj);
+            if (maj != null)
+            {
+                Charger(maj);
+                commandeNotif = maj;
+                rechargee = true;
+            }
         }
         catch (Exception ex)
         {
             MessageErreur = "Le retrait est fait, mais l'affichage n'a pas pu être actualisé : " + ex.Message;
         }
 
+        if (!rechargee)
+        {
+            // Même si le rechargement échoue, le retrait vient d'aboutir en base :
+            // on met à jour l'état local pour afficher le bouton WhatsApp et dater la notification.
+            _commande.Statut = StatutCommande.Retire;
+            _commande.DateRetrait ??= DateTime.Now;
+            RafraichirResultat();
+        }
+
         MessageSucces = message;
         // Le champ est vidé : le prochain ticket peut être scanné tout de suite
         TicketSaisi = "";
         RetraitReussi?.Invoke();
+
+        // Envoi automatique en tâche de fond pour ne jamais figer ni bloquer un retrait (T56)
+        var clientNotif = _client ?? ChargerClientSilencieux(commandeNotif.ClientId);
+        if (clientNotif != null)
+            _ = EnvoyerEmailRetraitAsync(commandeNotif, clientNotif);
+    }
+
+    // ===== Notifications au retrait (T56) =====
+
+    private void EnvoyerRecuWhatsApp()
+    {
+        if (_commande == null) return;
+
+        var client = _client ?? ChargerClientSilencieux(_commande.ClientId);
+        if (client == null)
+        {
+            MessageService.Erreur("Impossible de retrouver les coordonnées du client.");
+            return;
+        }
+
+        byte[]? imagePng = null;
+        try
+        {
+            imagePng = TicketService.GenererImagePng(_commande, client);
+        }
+        catch
+        {
+            // Un souci d'image ne doit pas empêcher d'ouvrir la conversation avec le texte
+        }
+
+        NotificationService.PreparerWhatsApp(EvenementNotification.Retrait, _commande, client, imagePng);
+    }
+
+    // L'envoi SMTP est lancé sans await bloquant : même sans Internet, le retrait reste validé
+    // et seul un toast signale l'échec éventuel.
+    private async Task EnvoyerEmailRetraitAsync(Commande commande, Client client)
+    {
+        const string msgEchec = "Retrait effectué, mais l'email de remerciement n'a pas pu être envoyé.";
+        try
+        {
+            if (string.IsNullOrWhiteSpace(client.Email) || !EmailService.EstConfigure())
+                return;
+
+            // Vérifie en base qu'aucun email de retrait n'a déjà été envoyé pour cette commande
+            bool dejaEnvoye = await Task.Run(() =>
+                NotificationService.ADejaEteEnvoyee(commande.Id, EvenementNotification.Retrait, CanalNotification.Email));
+            if (dejaEnvoye)
+                return;
+
+            var (pdf, png) = await Task.Run(() => GenererPiecesJointesSilencieux(commande, client));
+
+            bool ok = await NotificationService.EnvoyerEmailAsync(
+                EvenementNotification.Retrait, commande, client, pdf, png);
+
+            if (ok)
+                ToastService.Succes($"Email de remerciement envoyé à {client.Email.Trim()}.");
+            else
+                ToastService.Erreur(msgEchec);
+        }
+        catch
+        {
+            // Jamais d'exception non observée en tâche de fond
+            ToastService.Erreur(msgEchec);
+        }
+    }
+
+    private static (byte[]? pdf, byte[]? png) GenererPiecesJointesSilencieux(Commande commande, Client client)
+    {
+        try
+        {
+            return (TicketService.GenererPdf(commande, client), null);
+        }
+        catch
+        {
+            // Si le PDF échoue (ex. PdfSharp), on tente au moins l'image PNG du ticket
+            try { return (null, TicketService.GenererImagePng(commande, client)); }
+            catch { return (null, null); }
+        }
+    }
+
+    // La fiche client sert aux notifications : un échec de lecture ne doit jamais bloquer l'écran Retrait
+    private static Client? ChargerClientSilencieux(int clientId)
+    {
+        try { return ClientRepository.ObtenirParId(clientId); }
+        catch { return null; }
     }
 
     // ===== Outils =====
@@ -433,6 +544,7 @@ public class RetraitViewModel : ViewModelBase
     private void Charger(Commande c)
     {
         _commande = c;
+        _client = ChargerClientSilencieux(c.ClientId);
 
         Lignes.Clear();
         foreach (var l in c.Lignes)
@@ -462,6 +574,7 @@ public class RetraitViewModel : ViewModelBase
     private void Effacer()
     {
         _commande = null;
+        _client = null;
         Lignes.Clear();
         Paiements.Clear();
         MontantSaisi = "";
@@ -475,7 +588,7 @@ public class RetraitViewModel : ViewModelBase
             nameof(AResultat), nameof(SansResultat), nameof(ClientNom), nameof(NumeroTicket),
             nameof(TotalTexte), nameof(PayeTexte), nameof(ResteTexte), nameof(StatutTexte),
             nameof(CouleurStatut), nameof(CouleurReste), nameof(PeutPayer), nameof(PeutRemettre),
-            nameof(AideRetrait)
+            nameof(PeutEnvoyerWhatsApp), nameof(AideRetrait)
         })
         {
             OnPropertyChanged(nom);
