@@ -5,8 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using PdfSharp.Drawing;
-using PdfSharp.Pdf;
 using Cintre.App.Controls;
 using Cintre.App.Helpers;
 using Cintre.App.Models;
@@ -106,30 +104,19 @@ public static void Imprimer(Commande c, Client client)
         // PDF du ticket : une page de 80 mm de large, l'image du ticket placée dessus.
         public static byte[] GenererPdf(Commande c, Client client)
         {
-            byte[] png = GenererImagePng(c, client);
-            PdfSharp.PdfSharpLicense.SetAgplLicense();
-            using var document = new PdfDocument();
-            document.Info.Title = "Ticket " + c.NumeroTicket;
-
-            using var fluxImage = new MemoryStream(png);
-            using XImage image = XImage.FromStream(fluxImage);
-
-            XUnit largeur = XUnit.FromMillimeter(80);
-            double largeurPt = largeur.Point;
-            double hauteurPt = largeurPt * image.PixelHeight / image.PixelWidth;
-
-            PdfPage page = document.AddPage();
-            page.Width = largeur;
-            page.Height = XUnit.FromPoint(hauteurPt);
-
-            using (XGraphics gfx = XGraphics.FromPdfPage(page))
+            return SurLeThreadUi(() =>
             {
-                gfx.DrawImage(image, 0, 0, largeurPt, hauteurPt);
-            }
+                var visuel = new TicketVisuel();
+                visuel.Remplir(ConstruireDonnees(c, client));
+                var rendu = Rendre(visuel, 2);
 
-            using var sortie = new MemoryStream();
-            document.Save(sortie, false);
-            return sortie.ToArray();
+                var encodeur = new JpegBitmapEncoder { QualityLevel = 92 };
+                encodeur.Frames.Add(BitmapFrame.Create(rendu));
+                using var flux = new MemoryStream();
+                encodeur.Save(flux);
+
+                return PdfMinimal.DepuisJpeg(flux.ToArray(), rendu.PixelWidth, rendu.PixelHeight);
+            });
         }
 
         // ---------- Petits outils ----------
