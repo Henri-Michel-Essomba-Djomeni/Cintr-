@@ -1,3 +1,4 @@
+using Cintre.App.Services;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -48,7 +49,13 @@ public class GraphiqueBarres : Grid
     public GraphiqueBarres()
     {
         // À chaque affichage de l'écran, les barres repoussent depuis le bas
-        Loaded += (_, _) => Reconstruire();
+        Loaded += (_, _) =>
+        {
+            Reconstruire();
+            ThemeService.ThemeChange -= SurChangementTheme;
+            ThemeService.ThemeChange += SurChangementTheme;
+        };
+        Unloaded += (_, _) => ThemeService.ThemeChange -= SurChangementTheme;
     }
 
     private void Reconstruire()
@@ -146,5 +153,8 @@ public class GraphiqueBarres : Grid
     }
 
     // Les couleurs viennent toujours de la palette (Colors.xaml) : aucune couleur écrite en dur
+    // Les couleurs sont lues dans la palette au moment du dessin : on redessine quand le thème change
+    private void SurChangementTheme(bool _) => Reconstruire();
+
     private static Brush Pinceau(string cle) => (Brush)Application.Current.FindResource(cle);
 }

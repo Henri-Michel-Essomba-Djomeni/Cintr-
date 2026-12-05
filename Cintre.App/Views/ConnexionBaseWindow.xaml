@@ -4,8 +4,8 @@
         xmlns:controls="clr-namespace:Cintre.App.Controls"
         Title="Cintré · Connexion à la base" Icon="/Assets/cintre.ico" Width="540" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        Background="{StaticResource FondBrush}"
-        FontFamily="Segoe UI" FontSize="14" Foreground="{StaticResource TexteBrush}">
+        Background="{DynamicResource FondBrush}"
+        FontFamily="Segoe UI" FontSize="14" Foreground="{DynamicResource TexteBrush}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVersVisible"/>
@@ -13,7 +13,7 @@
 
     <StackPanel Margin="32">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <Border Width="48" Height="48" CornerRadius="14" Background="{StaticResource PrimaireBrush}">
+            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource PrimaireBrush}">
                 <Viewbox Width="26" Height="26">
                     <Canvas Width="24" Height="24">
                         <Path Data="{StaticResource IconCintre}" Stroke="White" StrokeThickness="1.8"
@@ -62,10 +62,10 @@
                         Visibility="{Binding AMessage, Converter={StaticResource BoolVersVisible}}">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="#FBEAEA"/>
+                            <Setter Property="Background" Value="{DynamicResource DangerFondBrush}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MessageEstSucces}" Value="True">
-                                    <Setter Property="Background" Value="#E6F4EC"/>
+                                    <Setter Property="Background" Value="{DynamicResource SuccesFondBrush}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -73,10 +73,10 @@
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MessageEstSucces}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource SuccesBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource SuccesBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -86,7 +86,7 @@
 
                 <!-- Adresses de cette machine, à donner aux autres PC -->
                 <Border CornerRadius="8" Padding="12,10" Margin="0,16,0,0"
-                        Background="{StaticResource SurvolBrush}"
+                        Background="{DynamicResource SurvolBrush}"
                         Visibility="{Binding AdressesVisibles, Converter={StaticResource BoolVersVisible}}">
                     <StackPanel>
                         <TextBlock Text="Adresses de ce PC" Style="{StaticResource Legende}"/>
