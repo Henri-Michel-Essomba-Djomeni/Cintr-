@@ -47,10 +47,10 @@
                                         <Border VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                    <Setter Property="Background" Value="{StaticResource StatutRetireBrush}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Actif}" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource SuccesBrush}"/>
+                                                            <Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

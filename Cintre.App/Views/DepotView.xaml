@@ -26,8 +26,8 @@
 
         <!-- Messages -->
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
-            <TextBlock Text="{Binding Erreur}" Foreground="#C0392B" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding Info}" Foreground="#1E8449" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Erreur}" Foreground="{DynamicResource AlerteTexteBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Info}" Foreground="{DynamicResource SuccesTexteBrush}" TextWrapping="Wrap"/>
         </StackPanel>
 
         <!-- Contenu des 3 étapes -->
@@ -57,7 +57,7 @@
                         HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,4"/>
 
                 <Border Visibility="{Binding AfficherNouveauClient, Converter={StaticResource BoolVis}}"
-                        BorderBrush="Gray" BorderThickness="1" Padding="12" Margin="0,8,0,0">
+                        BorderBrush="{DynamicResource BordureBrush}" BorderThickness="1" Padding="12" Margin="0,8,0,0">
                     <StackPanel>
                         <TextBlock Text="Nom"/>
                         <TextBox Text="{Binding NomNouveau, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,8"/>

@@ -38,7 +38,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="cadre" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="cadre" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -110,7 +110,7 @@
                                                      NbCommandes="{Binding NbCommandes}"/>
                                 <!-- Mode Tous : le nom du pressing du client -->
                                 <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
-                                        Background="{StaticResource CarteBrush}">
+                                        Background="{DynamicResource CarteBrush}">
                                     <Border.Style>
                                         <Style TargetType="Border" BasedOn="{StaticResource Badge}">
                                             <Style.Triggers>
@@ -121,7 +121,7 @@
                                         </Style>
                                     </Border.Style>
                                     <TextBlock Text="{Binding PressingNom}" Style="{StaticResource BadgeTexte}"
-                                               Foreground="{StaticResource PrimaireFonceBrush}"/>
+                                               Foreground="{DynamicResource PrimaireFonceBrush}"/>
                                 </Border>
                             </Grid>
                         </DataTemplate>
@@ -169,20 +169,20 @@
                                              IsReadOnly="{Binding LectureSeule}"/>
 
                                     <!-- Fidélité -->
-                                    <Border Background="{StaticResource SurvolBrush}" CornerRadius="10"
+                                    <Border Background="{DynamicResource SurvolBrush}" CornerRadius="10"
                                             Padding="16" Margin="0,20,0,0">
                                         <StackPanel>
                                             <TextBlock Text="Points de fidélité" Style="{StaticResource Legende}"/>
                                             <TextBlock Text="{Binding Points}" FontSize="28" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource PrimaireBrush}"/>
+                                                       Foreground="{DynamicResource PrimaireBrush}"/>
                                             <TextBlock Text="{Binding TexteFidelite}" TextWrapping="Wrap"
                                                        Margin="0,4,0,0" FontSize="13">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding EstEligible}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource SuccesBrush}"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource SuccesBrush}"/>
                                                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -225,19 +225,19 @@
                                                         <Border>
                                                             <Border.Style>
                                                                 <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                                    <Setter Property="Background" Value="{StaticResource StatutRecuBrush}"/>
+                                                                    <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="EnTraitement">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutTraitementBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutTraitementBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Pret">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutPretBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutPretBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Retire">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutRetireBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Annule">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutAnnuleBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutAnnuleBrush}"/>
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>

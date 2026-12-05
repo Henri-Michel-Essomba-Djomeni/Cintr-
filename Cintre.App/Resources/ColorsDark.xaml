@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Palette du mode sombre. Chaque clé de Colors.xaml DOIT exister ici (ThemeService le vérifie). -->
+    <SolidColorBrush x:Key="PrimaireBrush" Color="#1392A0"/>
+    <SolidColorBrush x:Key="PrimaireFonceBrush" Color="#0E7C86"/>
+    <SolidColorBrush x:Key="FondBrush" Color="#0F1720"/>
+    <SolidColorBrush x:Key="CarteBrush" Color="#18232F"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#FFB547"/>
+    <SolidColorBrush x:Key="SuccesBrush" Color="#3DBE77"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#E5584F"/>
+    <SolidColorBrush x:Key="TexteBrush" Color="#E6EDF3"/>
+    <SolidColorBrush x:Key="TexteDiscretBrush" Color="#9AA9B8"/>
+    <SolidColorBrush x:Key="BordureBrush" Color="#2E3D4D"/>
+
+    <SolidColorBrush x:Key="SurvolBrush" Color="#1F2D3B"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#1A3A42"/>
+    <SolidColorBrush x:Key="SeparateurBrush" Color="#243342"/>
+    <SolidColorBrush x:Key="PouceBrush" Color="#3E5062"/>
+
+    <SolidColorBrush x:Key="StatutRecuBrush" Color="#4F8EF7"/>
+    <SolidColorBrush x:Key="StatutTraitementBrush" Color="#E39A1B"/>
+    <SolidColorBrush x:Key="StatutPretBrush" Color="#2FA865"/>
+    <SolidColorBrush x:Key="StatutRetireBrush" Color="#7F8C9B"/>
+    <SolidColorBrush x:Key="StatutAnnuleBrush" Color="#E5584F"/>
+
+    <SolidColorBrush x:Key="AlerteTexteBrush" Color="#F28B82"/>
+    <SolidColorBrush x:Key="SuccesTexteBrush" Color="#5FD08F"/>
+    <SolidColorBrush x:Key="AvertissementFondBrush" Color="#3A2F14"/>
+    <SolidColorBrush x:Key="DangerFondBrush" Color="#3A1F24"/>
+    <SolidColorBrush x:Key="SuccesFondBrush" Color="#153326"/>
+</ResourceDictionary>
