@@ -22,6 +22,6 @@ public enum TypeMessage { Texte, Alerte, Ticket, Action }
 
 public enum TypeConversation { Direct, Canal, Systeme }
 
-public enum ModeTheme { Clair, Sombre, Systeme }
+//public enum ModeTheme { Clair, Sombre, Systeme }
 
 public enum EtatConnexion { Connecte, Reconnexion, Perdue }
