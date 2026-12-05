@@ -13,10 +13,14 @@ public partial class MainWindow : Window
         AppliquerDroits();
         MettreAJourContexte();
 
+        MettreAJourBoutonTheme(ThemeService.EstSombre);
+        ThemeService.ThemeChange += MettreAJourBoutonTheme;
+
         Session.ContexteChange += OnContexteChange;
         NavigationService.EcranChange += SynchroniserMenu;
         Closed += (_, _) =>
         {
+            ThemeService.ThemeChange -= MettreAJourBoutonTheme;
             Session.ContexteChange -= OnContexteChange;
             NavigationService.EcranChange -= SynchroniserMenu;
         };
@@ -34,6 +38,15 @@ public partial class MainWindow : Window
     {
         if (sender is RadioButton { Tag: string ecran })
             NavigationService.Naviguer(ecran);
+    }
+
+    private void Theme_Click(object sender, RoutedEventArgs e) => ThemeService.Basculer();
+
+    // En sombre on propose le soleil (retour au clair), en clair on propose la lune
+    private void MettreAJourBoutonTheme(bool sombre)
+    {
+        IconeTheme.Data = (System.Windows.Media.Geometry)FindResource(sombre ? "IconSoleil" : "IconLune");
+        TxtTheme.Text = sombre ? "Mode clair" : "Mode sombre";
     }
 
     private void Deconnexion_Click(object sender, RoutedEventArgs e)

@@ -10,6 +10,14 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Toute erreur non gérée est écrite dans %AppData%\Cintre\erreur.log
+        DispatcherUnhandledException += (_, args) => Journal.Ecrire("Erreur interface", args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Journal.Ecrire("Erreur fatale", args.ExceptionObject as Exception ?? new Exception(args.ExceptionObject?.ToString()));
+
+        // Thème choisi la dernière fois (clair, sombre ou celui de Windows), avant d'ouvrir une fenêtre
+        ThemeService.Demarrer();
+
         // Pendant le démarrage, fermer une fenêtre ne doit pas arrêter l'application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 

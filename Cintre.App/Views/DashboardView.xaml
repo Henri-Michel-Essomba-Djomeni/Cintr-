@@ -18,9 +18,9 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="{Binding Salutation}" Style="{StaticResource TitrePage}"/>
-                    <TextBlock Text="{Binding DateTexte}" Foreground="{StaticResource TexteDiscretBrush}" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding DateTexte}" Foreground="{DynamicResource TexteDiscretBrush}" Margin="0,4,0,0"/>
                     <TextBlock Text="{Binding Contexte}" FontWeight="SemiBold" Margin="0,2,0,0"
-                               Foreground="{StaticResource PrimaireBrush}"/>
+                               Foreground="{DynamicResource PrimaireBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Retrait" Style="{StaticResource BoutonSecondaire}"
@@ -37,16 +37,16 @@
             </Grid>
 
             <!-- Bandeau visible uniquement tant que les services ne sont pas branchés -->
-            <Border Background="#FFF6E0" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+            <Border Background="{DynamicResource AvertissementFondBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                     Visibility="{Binding DonneesDemo, Converter={StaticResource BoolVersVisible}}">
                 <TextBlock Text="Données de démonstration : StatsService ou CommandeRepository ne sont pas encore branchés."
-                           FontSize="12" Foreground="{StaticResource TexteBrush}" TextWrapping="Wrap"/>
+                           FontSize="12" Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
             </Border>
 
-            <Border Background="{StaticResource SurvolBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
+            <Border Background="{DynamicResource SurvolBrush}" CornerRadius="8" Padding="12,8" Margin="0,16,0,0"
                     Visibility="{Binding EstVueConsolidee, Converter={StaticResource BoolVersVisible}}">
                 <TextBlock Text="Vue consolidée : les chiffres additionnent tous les pressings."
-                           FontSize="12" Foreground="{StaticResource TexteBrush}"/>
+                           FontSize="12" Foreground="{DynamicResource TexteBrush}"/>
             </Border>
 
             <!-- Les 4 cartes de chiffres -->
@@ -55,7 +55,7 @@
                     <StackPanel>
                         <TextBlock Text="Dépôts du jour" Style="{StaticResource Legende}"/>
                         <controls:CountUpText Valeur="{Binding DepotsDuJour}" FontSize="32" FontWeight="SemiBold"
-                                              Foreground="{StaticResource TexteBrush}" Margin="0,6,0,0"/>
+                                              Foreground="{DynamicResource TexteBrush}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -63,7 +63,7 @@
                     <StackPanel>
                         <TextBlock Text="Retraits du jour" Style="{StaticResource Legende}"/>
                         <controls:CountUpText Valeur="{Binding RetraitsDuJour}" FontSize="32" FontWeight="SemiBold"
-                                              Foreground="{StaticResource TexteBrush}" Margin="0,6,0,0"/>
+                                              Foreground="{DynamicResource TexteBrush}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -72,8 +72,8 @@
                         <TextBlock Text="Recette du jour" Style="{StaticResource Legende}"/>
                         <WrapPanel Margin="0,6,0,0">
                             <controls:CountUpText Valeur="{Binding RecetteDuJour}" FontSize="28" FontWeight="SemiBold"
-                                                  Foreground="{StaticResource PrimaireBrush}"/>
-                            <TextBlock Text="FCFA" FontSize="14" Foreground="{StaticResource TexteDiscretBrush}"
+                                                  Foreground="{DynamicResource PrimaireBrush}"/>
+                            <TextBlock Text="FCFA" FontSize="14" Foreground="{DynamicResource TexteDiscretBrush}"
                                        VerticalAlignment="Bottom" Margin="6,0,0,4"/>
                         </WrapPanel>
                     </StackPanel>
@@ -85,7 +85,7 @@
                         <Style TargetType="Border" BasedOn="{StaticResource Carte}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding ARetard}" Value="True">
-                                    <Setter Property="Background" Value="#FBEAEA"/>
+                                    <Setter Property="Background" Value="{DynamicResource DangerFondBrush}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -95,10 +95,10 @@
                         <controls:CountUpText Valeur="{Binding EnRetard}" FontSize="32" FontWeight="SemiBold" Margin="0,6,0,0">
                             <controls:CountUpText.Style>
                                 <Style TargetType="controls:CountUpText">
-                                    <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ARetard}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -117,7 +117,7 @@
                     <ItemsControl ItemsSource="{Binding Commandes}" Margin="0,12,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource SeparateurBrush}" BorderThickness="0,1,0,0" Padding="0,12">
+                                <Border BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,1,0,0" Padding="0,12">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="1.2*"/>
@@ -134,10 +134,10 @@
                                             <TextBlock Text="{Binding Echeance}" TextAlignment="Right" FontSize="12">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding EnRetard}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
