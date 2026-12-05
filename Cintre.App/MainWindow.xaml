@@ -4,9 +4,9 @@
         xmlns:helpers="clr-namespace:Cintre.App.Helpers"
         Title="Cintré" Icon="/Assets/cintre.ico" Width="1280" Height="760" MinWidth="1100" MinHeight="700"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource FondBrush}"
+        Background="{DynamicResource FondBrush}"
         FontFamily="Segoe UI" FontSize="14"
-        Foreground="{StaticResource TexteBrush}">
+        Foreground="{DynamicResource TexteBrush}">
 
     <!-- Le cintre du logo se balance doucement dès l'ouverture -->
     <Window.Triggers>
@@ -64,6 +64,19 @@
 
                 <!-- Utilisateur et déconnexion -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,12,20,20">
+                    <!-- Bascule clair / sombre -->
+                    <Button x:Name="BtnTheme" Style="{StaticResource BoutonFantome}" Click="Theme_Click"
+                            Margin="0,0,0,16" ToolTip="Changer de thème">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="18" Height="18">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="IconeTheme" Stroke="White" StrokeThickness="2"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock x:Name="TxtTheme" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <StackPanel Orientation="Horizontal" Margin="4,0,0,12">
                         <Border Width="36" Height="36" CornerRadius="18" Background="#33FFFFFF">
                             <TextBlock x:Name="TxtInitiale" Text="?" FontWeight="SemiBold" Foreground="White"

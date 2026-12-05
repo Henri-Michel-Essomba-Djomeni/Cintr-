@@ -1,3 +1,4 @@
+using Cintre.App.Services;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -56,7 +57,13 @@ public class ListeClassement : StackPanel
 
     public ListeClassement()
     {
-        Loaded += (_, _) => Reconstruire();
+        Loaded += (_, _) =>
+        {
+            Reconstruire();
+            ThemeService.ThemeChange -= SurChangementTheme;
+            ThemeService.ThemeChange += SurChangementTheme;
+        };
+        Unloaded += (_, _) => ThemeService.ThemeChange -= SurChangementTheme;
     }
 
     private void Reconstruire()
@@ -144,5 +151,8 @@ public class ListeClassement : StackPanel
     }
 
     // Les couleurs viennent toujours de la palette (Colors.xaml) : aucune couleur écrite en dur
+    // Les couleurs sont lues dans la palette au moment du dessin : on redessine quand le thème change
+    private void SurChangementTheme(bool _) => Reconstruire();
+
     private static Brush Pinceau(string cle) => (Brush)Application.Current.FindResource(cle);
 }

@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cintré · Connexion" Icon="/Assets/cintre.ico" Width="900" Height="560"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        Background="{StaticResource CarteBrush}"
+        Background="{DynamicResource CarteBrush}"
         FontFamily="Segoe UI" FontSize="14"
-        Foreground="{StaticResource TexteBrush}">
+        Foreground="{DynamicResource TexteBrush}">
 
     <!-- Le cintre balance comme dans le menu ; le formulaire apparaît en fondu -->
     <Window.Triggers>
@@ -56,7 +56,7 @@
                             <RotateTransform x:Name="CintreRotation" Angle="0"/>
                         </Viewbox.RenderTransform>
                         <Canvas Width="24" Height="24">
-                            <Path Data="{StaticResource IconCintre}" Stroke="{StaticResource PrimaireBrush}" StrokeThickness="1.8"
+                            <Path Data="{StaticResource IconCintre}" Stroke="{DynamicResource PrimaireBrush}" StrokeThickness="1.8"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Canvas>
                     </Viewbox>

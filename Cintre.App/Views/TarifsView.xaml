@@ -66,9 +66,9 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BordureBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CarteBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BordureBrush}"/>
             <Setter Property="BorderThickness" Value="1.5"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
@@ -81,7 +81,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -89,11 +89,11 @@
             </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Prix}" Value="{x:Null}">
-                    <Setter Property="Foreground" Value="{StaticResource TexteDiscretBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource TexteDiscretBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Modifiee}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource SurvolBrush}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource SurvolBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -160,7 +160,7 @@
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Nom}" FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource TexteBrush}"
+                                                           Foreground="{DynamicResource TexteBrush}"
                                                            TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Description}" Style="{StaticResource LegendeLongue}"
                                                            Margin="0,4,0,0"/>
@@ -168,7 +168,7 @@
                                             <Border Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
                                                 <Border.Style>
                                                     <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                        <Setter Property="Background" Value="{StaticResource TexteDiscretBrush}"/>
+                                                        <Setter Property="Background" Value="{DynamicResource TexteDiscretBrush}"/>
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Actif}" Value="False">
@@ -244,10 +244,10 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border MinHeight="48" Padding="16,0"
-                                                    BorderBrush="{StaticResource SeparateurBrush}"
+                                                    BorderBrush="{DynamicResource SeparateurBrush}"
                                                     BorderThickness="0,0,0,1">
                                                 <TextBlock Text="{Binding Nom}" FontSize="14"
-                                                           Foreground="{StaticResource TexteBrush}"
+                                                           Foreground="{DynamicResource TexteBrush}"
                                                            VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </Border>
                                         </DataTemplate>
@@ -314,7 +314,7 @@
                         <ScrollViewer Grid.Row="1" Style="{StaticResource DefilementGrille}">
                             <StackPanel>
                                 <!-- En-têtes en majuscules : un par service actif -->
-                                <Border BorderBrush="{StaticResource SeparateurBrush}" BorderThickness="0,0,0,1"
+                                <Border BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,0,0,1"
                                         Padding="0,0,0,8">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="176"/>
@@ -340,12 +340,12 @@
                                 <ItemsControl ItemsSource="{Binding Lignes}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border MinHeight="48" BorderBrush="{StaticResource SeparateurBrush}"
+                                            <Border MinHeight="48" BorderBrush="{DynamicResource SeparateurBrush}"
                                                     BorderThickness="0,0,0,1">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding TypeNom}" Width="176" Padding="0,0,16,0"
                                                                FontSize="14" FontWeight="SemiBold"
-                                                               Foreground="{StaticResource TexteBrush}"
+                                                               Foreground="{DynamicResource TexteBrush}"
                                                                VerticalAlignment="Center" TextWrapping="Wrap"/>
                                                     <ItemsControl ItemsSource="{Binding Cellules}">
                                                         <ItemsControl.ItemsPanel>

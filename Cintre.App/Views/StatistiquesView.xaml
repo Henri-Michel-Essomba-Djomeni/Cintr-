@@ -9,7 +9,7 @@
 
         <!-- Choix de la période : même pastille que les onglets de l'écran Caisse -->
         <Style x:Key="PastillePeriode" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="0,0,8,8"/>
@@ -17,19 +17,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="fond" Background="White"
-                                BorderBrush="{StaticResource BordureBrush}"
+                        <Border x:Name="fond" Background="{DynamicResource CarteBrush}"
+                                BorderBrush="{DynamicResource BordureBrush}"
                                 BorderThickness="1.5" CornerRadius="8" Padding="16,8">
                             <ContentPresenter x:Name="contenu"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireBrush}"/>
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="Background" Value="{DynamicResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                                 <Setter TargetName="contenu" Property="TextElement.Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -130,7 +130,7 @@
                     <StackPanel>
                         <TextBlock Text="Recette du jour (FCFA)" Style="{StaticResource Legende}"/>
                         <controls:CountUpText Valeur="{Binding RecetteJour}" Style="{StaticResource TitrePage}"
-                                              Foreground="{StaticResource PrimaireBrush}" Margin="0,8,0,0"/>
+                                              Foreground="{DynamicResource PrimaireBrush}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -171,7 +171,7 @@
                                        Margin="0,8,0,0"/>
                         </StackPanel>
                         <TextBlock Grid.Column="1" Text="{Binding TexteTotal}" Style="{StaticResource TitreCarte}"
-                                   Foreground="{StaticResource PrimaireBrush}" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource PrimaireBrush}" VerticalAlignment="Center"/>
                     </Grid>
                     <controls:GraphiqueBarres Height="240" Margin="0,16,0,0"
                                               Donnees="{Binding Recettes}"
@@ -240,7 +240,7 @@
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <!-- En-têtes en majuscules -->
-                                    <Border BorderBrush="{StaticResource SeparateurBrush}" BorderThickness="0,0,0,1"
+                                    <Border BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,0,0,1"
                                             Padding="0,0,0,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -263,7 +263,7 @@
                                     <ItemsControl ItemsSource="{Binding LignesComparatif}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border MinHeight="48" BorderBrush="{StaticResource SeparateurBrush}"
+                                                <Border MinHeight="48" BorderBrush="{DynamicResource SeparateurBrush}"
                                                         BorderThickness="0,0,0,1">
                                                     <Grid VerticalAlignment="Center">
                                                         <Grid.ColumnDefinitions>
@@ -276,14 +276,14 @@
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0" Margin="0,0,16,0">
                                                             <TextBlock Text="{Binding Nom}" FontSize="14" FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource TexteBrush}" TextWrapping="Wrap"/>
+                                                                       Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
                                                             <TextBlock Text="{Binding Code}" Style="{StaticResource Legende}"/>
                                                         </StackPanel>
-                                                        <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                                        <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource PrimaireBrush}" FontWeight="SemiBold"/>
-                                                        <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                                        <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{DynamicResource PrimaireBrush}" FontWeight="SemiBold"/>
+                                                        <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                                        <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -292,7 +292,7 @@
 
                                     <!-- Ligne Total : somme des lignes ci-dessus -->
                                     <Border MinHeight="48" Margin="0,8,0,0" CornerRadius="8"
-                                            Background="{StaticResource SurvolBrush}"
+                                            Background="{DynamicResource SurvolBrush}"
                                             DataContext="{Binding TotalComparatif}">
                                         <Grid VerticalAlignment="Center">
                                             <Grid.ColumnDefinitions>
@@ -304,11 +304,11 @@
                                                 <ColumnDefinition Width="136"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="TOTAL" Style="{StaticResource Legende}" FontWeight="SemiBold" Margin="16,0,0,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource PrimaireBrush}"/>
-                                            <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
-                                            <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{StaticResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding NbDepots, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding NbRetraits, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Recette, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource PrimaireBrush}"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding NbEnRetard, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
+                                            <TextBlock Grid.Column="5" Text="{Binding TotalImpayes, StringFormat='{}{0:N0}'}" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" Foreground="{DynamicResource TexteBrush}"/>
                                         </Grid>
                                     </Border>
                                 </StackPanel>
