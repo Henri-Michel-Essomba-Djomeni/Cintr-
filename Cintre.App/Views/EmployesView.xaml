@@ -1,0 +1,6 @@
+﻿<UserControl x:Class="Cintre.App.Views.EmployesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Cintre.App.Controls">
+    <controls:EmptyState Titre="Bientôt disponible" Message="L'écran « Employés » sera disponible prochainement."/>
+</UserControl>
