@@ -8,26 +8,26 @@
 
         <!-- Onglet en forme de pastille (propre à cet écran) -->
         <Style x:Key="OngletIncident" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="fond" Background="White"
-                                BorderBrush="{StaticResource BordureBrush}"
+                        <Border x:Name="fond" Background="{DynamicResource CarteBrush}"
+                                BorderBrush="{DynamicResource BordureBrush}"
                                 BorderThickness="1.5" CornerRadius="8" Padding="18,9">
                             <ContentPresenter x:Name="contenu"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireBrush}"/>
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="Background" Value="{DynamicResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                                 <Setter TargetName="contenu" Property="TextElement.Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -44,7 +44,7 @@
 
             <TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreur}"
                        Visibility="{Binding AErreur, Converter={StaticResource BoolVis}}"/>
-            <TextBlock Text="{Binding MessageSucces}" Foreground="{StaticResource SuccesBrush}"
+            <TextBlock Text="{Binding MessageSucces}" Foreground="{DynamicResource SuccesBrush}"
                        FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"
                        Visibility="{Binding ASucces, Converter={StaticResource BoolVis}}"/>
 
@@ -129,7 +129,7 @@
                                 Visibility="{Binding ASelection, Converter={StaticResource BoolVis}}">
                         <TextBlock Text="{Binding SelectionTitre}" Style="{StaticResource TitreCarte}"/>
                         <TextBlock Text="{Binding SelectionDescription}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Foreground="{StaticResource TexteBrush}"/>
+                                   Foreground="{DynamicResource TexteBrush}"/>
                         <TextBlock Text="{Binding SelectionResolution}" Style="{StaticResource Legende}"
                                    TextWrapping="Wrap" Margin="0,6,0,0"/>
 

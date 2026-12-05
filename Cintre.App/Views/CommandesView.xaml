@@ -25,7 +25,7 @@
                 <TextBox Width="260" Height="40"
                          Style="{StaticResource ChampTexte}"
                          Text="{Binding Texte, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Rechercher un ticket ou un client" Foreground="Gray"
+                <TextBlock Text="Rechercher un ticket ou un client" Foreground="{DynamicResource TexteDiscretBrush}"
                            IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -84,7 +84,7 @@
                                         <Style TargetType="TextBlock">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding EnRetard}" Value="True">
-                                                    <Setter Property="Foreground" Value="#D64545"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                                     <Setter Property="FontWeight" Value="SemiBold"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -105,22 +105,22 @@
                                 <Border HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                            <Setter Property="Background" Value="#6B7280"/>
+                                            <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Statut}" Value="Recu">
-                                                    <Setter Property="Background" Value="#3B82F6"/>
+                                                    <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Statut}" Value="EnTraitement">
-                                                    <Setter Property="Background" Value="#F59E0B"/>
+                                                    <Setter Property="Background" Value="{DynamicResource StatutTraitementBrush}"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Statut}" Value="Pret">
-                                                    <Setter Property="Background" Value="#2E9E5B"/>
+                                                    <Setter Property="Background" Value="{DynamicResource StatutPretBrush}"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Statut}" Value="Retire">
-                                                    <Setter Property="Background" Value="#6B7280"/>
+                                                    <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Statut}" Value="Annule">
-                                                    <Setter Property="Background" Value="#D64545"/>
+                                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -138,7 +138,7 @@
                                  Visibility="{Binding AucuneCommande, Converter={StaticResource BoolVis}}"/>
 
             <!-- Panneau de détail : carte blanche avec ombre douce -->
-            <Border Grid.Column="1" Width="310" Margin="16,0,0,0" Padding="16" CornerRadius="12" Background="White"
+            <Border Grid.Column="1" Width="310" Margin="16,0,0,0" Padding="16" CornerRadius="12" Background="{DynamicResource CarteBrush}"
                     Visibility="{Binding AUneSelection, Converter={StaticResource BoolVis}}">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="20" ShadowDepth="2" Opacity="0.08" Color="#1F2D3D"/>
@@ -150,7 +150,7 @@
                         <controls:ConveyorStatus Statut="{Binding Detail.Statut}" Margin="0,12"/>
 
                         <!-- Badge rouge qui pulse quand la commande est en retard -->
-                        <Border Style="{StaticResource Badge}" Background="#D64545"
+                        <Border Style="{StaticResource Badge}" Background="{DynamicResource DangerBrush}"
                                 HorizontalAlignment="Left" Margin="0,0,0,8"
                                 Visibility="{Binding Detail.EnRetard, Converter={StaticResource BoolVis}}"
                                 Loaded="BadgeRetard_Loaded">

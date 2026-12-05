@@ -8,26 +8,26 @@
 
         <!-- Bouton radio en forme de pastille, pour le mode de paiement (propre à cet écran) -->
         <Style x:Key="ChoixMode" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="fond" Background="White"
-                                BorderBrush="{StaticResource BordureBrush}"
+                        <Border x:Name="fond" Background="{DynamicResource CarteBrush}"
+                                BorderBrush="{DynamicResource BordureBrush}"
                                 BorderThickness="1.5" CornerRadius="8" Padding="18,10">
                             <ContentPresenter x:Name="contenu"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireBrush}"/>
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="Background" Value="{DynamicResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                                 <Setter TargetName="contenu" Property="TextElement.Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -98,15 +98,15 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Texte}" FontSize="14" TextWrapping="Wrap"
-                                               Foreground="{StaticResource TexteBrush}"/>
+                                               Foreground="{DynamicResource TexteBrush}"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Valeur}" FontSize="14"
-                                               Foreground="{StaticResource TexteBrush}"/>
+                                               Foreground="{DynamicResource TexteBrush}"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Border Height="1" Background="{StaticResource BordureBrush}" Margin="0,16"/>
+                    <Border Height="1" Background="{DynamicResource BordureBrush}" Margin="0,16"/>
 
                     <!-- Total, payé, reste -->
                     <Grid>
@@ -198,7 +198,7 @@
 
             <!-- ===== Bandeau de succès (animé depuis le code-behind) ===== -->
             <Border x:Name="BandeauSucces" Margin="0,16,0,0" Padding="16,12" CornerRadius="12"
-                    Background="{StaticResource SuccesBrush}"
+                    Background="{DynamicResource SuccesBrush}"
                     Visibility="{Binding ASucces, Converter={StaticResource BoolVis}}">
                 <TextBlock Text="{Binding MessageSucces}" Foreground="White"
                            FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
