@@ -68,10 +68,16 @@
         </StackPanel>
 
         <!-- Messages -->
-        <StackPanel Grid.Row="1">
-            <TextBlock Text="{Binding Erreur}" Style="{StaticResource MessageErreur}" Margin="0,8,0,0"/>
-            <TextBlock Text="{Binding Info}" Style="{StaticResource Legende}"
-                       Foreground="{StaticResource SuccesBrush}" Margin="0,8,0,0"/>
+        <StackPanel Grid.Row="1" Margin="0,8,0,0">
+            <TextBlock Text="{Binding Erreur}"
+                       Style="{StaticResource MessageErreur}"
+                       Foreground="{DynamicResource AlerteTexteBrush}"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Info}"
+                       Style="{StaticResource Legende}"
+                       Foreground="{DynamicResource SuccesTexteBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,4,0,0"/>
         </StackPanel>
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,16,0,16">
@@ -274,13 +280,13 @@
                                           RowHeight="48" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                           Style="{StaticResource SiLignes}">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="V&#202;TEMENT" Binding="{Binding TypeVetementNom}" Width="1.6*" MinWidth="70"/>
-<DataGridTextColumn Header="SERVICE" Binding="{Binding ServiceNom}" Width="2*" MinWidth="90"/>
-<DataGridTextColumn Header="QT&#201;" Binding="{Binding Quantite}" Width="0.5*" MinWidth="44"/>
-<DataGridTextColumn Header="COULEUR" Binding="{Binding Couleur}" Width="1.2*" MinWidth="60"/>
-<DataGridTextColumn Header="PRIX" Binding="{Binding PrixUnitaire, StringFormat=N0, ConverterCulture=fr-FR}" Width="1*" MinWidth="60"/>
-<DataGridTextColumn Header="SOUS-TOTAL" Binding="{Binding SousTotal, StringFormat=N0, ConverterCulture=fr-FR}" Width="1.3*" MinWidth="90"/>
-<DataGridTemplateColumn Header="PHOTO" Width="0.8*" MinWidth="64">
+                                        <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding TypeVetementNom}" Width="1.6*" MinWidth="70"/>
+                                        <DataGridTextColumn Header="SERVICE" Binding="{Binding ServiceNom}" Width="2*" MinWidth="90"/>
+                                        <DataGridTextColumn Header="QTÉ" Binding="{Binding Quantite}" Width="0.5*" MinWidth="44"/>
+                                        <DataGridTextColumn Header="COULEUR" Binding="{Binding Couleur}" Width="1.2*" MinWidth="60"/>
+                                        <DataGridTextColumn Header="PRIX" Binding="{Binding PrixUnitaire, StringFormat=N0, ConverterCulture=fr-FR}" Width="1*" MinWidth="60"/>
+                                        <DataGridTextColumn Header="SOUS-TOTAL" Binding="{Binding SousTotal, StringFormat=N0, ConverterCulture=fr-FR}" Width="1.3*" MinWidth="90"/>
+                                        <DataGridTemplateColumn Header="PHOTO" Width="0.8*" MinWidth="64">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Image Source="{Binding Photo}" Height="40"/>
