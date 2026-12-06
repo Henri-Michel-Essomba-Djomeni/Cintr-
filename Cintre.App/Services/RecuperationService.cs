@@ -113,6 +113,7 @@ public static class RecuperationService
         }
 
         var nouveauHash = BCrypt.Net.BCrypt.HashPassword(nouveauMotDePasse);
+        SanctionService.EvaluerApresRecuperation(utilisateur.Id);
         return RecuperationRepository.ConsommerEtChangerMotDePasse(demande.Id, utilisateur.Id, nouveauHash)
             ? (true, "Mot de passe changé. Tu peux te connecter.")
             : (false, "Ce code n'est plus valable. Fais une nouvelle demande.");
