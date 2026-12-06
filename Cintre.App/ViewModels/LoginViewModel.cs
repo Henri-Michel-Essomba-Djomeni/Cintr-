@@ -51,6 +51,7 @@ public class LoginViewModel : ViewModelBase
         bool reussi;
         try
         {
+            // AuthService vérifie aussi le verrouillage du compte (S2-36)
             reussi = AuthService.Connecter(Login, motDePasse) != null;
         }
         catch (Exception)
@@ -61,8 +62,11 @@ public class LoginViewModel : ViewModelBase
 
         if (!reussi)
         {
-            // Un seul message, sans dire si c'est le login ou le mot de passe
-            MessageErreur = "Identifiant ou mot de passe incorrect";
+            // AuthService précise parfois la raison (compte verrouillé, pressing désactivé).
+            // Sinon, un seul message, sans dire si c'est le login ou le mot de passe.
+            MessageErreur = string.IsNullOrEmpty(AuthService.MessageEchec)
+                ? "Identifiant ou mot de passe incorrect"
+                : AuthService.MessageEchec;
             return;
         }
 
