@@ -173,4 +173,15 @@ public static class RecuperationRepository
             WHERE utilisateur_id = @utilisateurId AND statut = 'Utilisee'
               AND utilisee_le >= NOW() - INTERVAL '30 days'", new { utilisateurId });
     }
+
+    // Secondes avant l'expiration du code (heure du serveur), ou null s'il n'y a pas de code actif
+    public static int? SecondesRestantes(int utilisateurId)
+    {
+        using var cx = Ouvrir();
+        return cx.ExecuteScalar<int?>(@"
+            SELECT EXTRACT(EPOCH FROM (code_expire_le - NOW()))::int
+            FROM demande_recuperation
+            WHERE utilisateur_id = @utilisateurId AND statut = 'CodeGenere'
+            ORDER BY demandee_le DESC LIMIT 1", new { utilisateurId });
+    }
 }
