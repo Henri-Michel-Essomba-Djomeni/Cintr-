@@ -226,7 +226,7 @@ public class EmployesViewModel : ViewModelBase
             : $"{p.Arrivee:dd/MM/yyyy} : {p.Arrivee:HH:mm} à {p.Depart:HH:mm}";
     }
 
-    // Le calcul du score arrive avec la tâche S2-43 : d'ici là, la fiche indique « Pas encore calculé »
+    // Score du mois (S2-43) ; « Non noté » pour un administrateur
     private static string TexteScoreMois(int utilisateurId)
     {
         try
@@ -235,9 +235,9 @@ public class EmployesViewModel : ViewModelBase
             var score = NotationService.CalculerScore(utilisateurId, maintenant.Year, maintenant.Month);
             return $"{score.Total:0} / 100";
         }
-        catch (NotImplementedException)
+        catch (InvalidOperationException)
         {
-            return "Pas encore calculé";
+            return "Non noté";
         }
         catch (Exception)
         {

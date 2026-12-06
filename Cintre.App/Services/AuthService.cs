@@ -67,8 +67,8 @@ public static class AuthService
             RoleUtilisateur.SuperAdmin => true,
             RoleUtilisateur.Admin => nomEcran != "Pressings",   // tout sauf l'écran réservé au SuperAdmin
             RoleUtilisateur.Caissier => nomEcran is "Dashboard" or "Commandes" or "Incidents"
-                                                 or "Depot" or "Retrait" or "Caisse" or "Clients",
-            RoleUtilisateur.Operateur => nomEcran is "Dashboard" or "Commandes" or "Incidents",
+                                                 or "Depot" or "Retrait" or "Caisse" or "Clients" or "Notation",
+            RoleUtilisateur.Operateur => nomEcran is "Dashboard" or "Commandes" or "Incidents" or "Notation",
             _ => false
         };
     }
