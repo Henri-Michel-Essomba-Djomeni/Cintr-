@@ -29,6 +29,21 @@ public class EmployeCarte : ViewModelBase
     public BitmapSource? Photo { get => _photo; set => SetProperty(ref _photo, value); }
 }
 
+// Ce que montre la fiche employé (ouverte par un scan de badge ou un clic)
+public class FicheEmploye
+{
+    public int Id { get; set; }
+    public string Nom { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string RoleLibelle { get; set; } = "";
+    public string Pressing { get; set; } = "";
+    public string Matricule { get; set; } = "";
+    public string Statut { get; set; } = "";
+    public string DernierPointage { get; set; } = "";
+    public string ScoreMois { get; set; } = "";
+    public BitmapSource? Photo { get; set; }
+}
+
 // Propriétaire : Raïssa (S2-39 à S2-41). Photo, badge, fiche employé
 public class EmployesViewModel : ViewModelBase
 {
@@ -37,11 +52,42 @@ public class EmployesViewModel : ViewModelBase
     public ObservableCollection<EmployeCarte> Employes { get; } = new();
 
     public ICommand ImporterPhotoCommand { get; }
+    public ICommand FermerFicheCommand { get; }
+
+    private FicheEmploye? _fiche;
+    private bool _scanVisible, _telephoneVisible;
+    private string _texteScan = "", _urlJumelage = "";
+    private BitmapSource? _qrJumelage;
+
+    // Fiche ouverte (vide = fermée)
+    public FicheEmploye? Fiche
+    {
+        get => _fiche;
+        private set { if (SetProperty(ref _fiche, value)) OnPropertyChanged(nameof(FicheVisible)); }
+    }
+    public bool FicheVisible => _fiche != null;
+
+    // Zone « Scanner un badge » : champ pour la douchette USB + jumelage d'un téléphone
+    public bool ScanVisible { get => _scanVisible; set => SetProperty(ref _scanVisible, value); }
+    public string TexteScan
+    {
+        get => _texteScan;
+        set { if (SetProperty(ref _texteScan, value)) OnPropertyChanged(nameof(IndiceScanVisible)); }
+    }
+    public bool IndiceScanVisible => string.IsNullOrEmpty(_texteScan);
+    public bool TelephoneVisible { get => _telephoneVisible; private set => SetProperty(ref _telephoneVisible, value); }
+    public BitmapSource? QrJumelage { get => _qrJumelage; private set => SetProperty(ref _qrJumelage, value); }
+    public string UrlJumelage { get => _urlJumelage; private set => SetProperty(ref _urlJumelage, value); }
 
     public EmployesViewModel()
     {
         ImporterPhotoCommand = new RelayCommand(p => ImporterPhoto(p as EmployeCarte));
+        FermerFicheCommand = new RelayCommand(_ => Fiche = null);
         Charger();
+
+        // Arrivé ici par un scan de badge depuis un autre écran : on ouvre directement la fiche
+        var attente = BadgeScanService.PrendreFicheEnAttente();
+        if (attente != null) OuvrirFiche(attente.Value);
     }
 
     public bool ModeTous => Session.EstSuperAdmin && Session.PressingCourantId is null;
@@ -88,6 +134,115 @@ public class EmployesViewModel : ViewModelBase
             MessageService.Erreur("Impossible de charger les employés : " + ex.Message);
         }
         OnPropertyChanged(nameof(EstVide));
+    }
+
+    // ---------- Scan de badge et fiche ----------
+
+    // Appelée à Entrée dans le champ (la douchette USB tape le texte puis Entrée)
+    public void ValiderScan()
+    {
+        var texte = TexteScan;
+        TexteScan = "";
+        if (!string.IsNullOrWhiteSpace(texte))
+            BadgeScanService.Scanner(texte);
+    }
+
+    // Ouvre la page de scan dans le navigateur de CET ordinateur (webcam du PC)
+    public void OuvrirScanWebcam() => BadgeScanService.OuvrirScanWebcam();
+
+    // Démarre le serveur de scan (s'il ne l'est pas) et prépare le QR à scanner avec le téléphone
+    public void PreparerTelephone()
+    {
+        if (!ScanServeurService.EstDemarre && !ScanServeurService.Demarrer())
+            return;
+
+        // Un téléphone sur le même Wi-Fi joint l'ordinateur par son adresse du réseau local (192.168.x.x, 10.x.x.x,
+        // 172.16 à 31.x.x), pas par l'adresse Tailscale (100.x.x.x) que l'ordre par défaut place en premier.
+        var lan = ReseauHelper.ObtenirAdressesIp().FirstOrDefault(EstAdresseLocale);
+        var url = lan != null
+            ? $"https://{lan}:{ScanServeurService.Port}/scan?t={ScanServeurService.Jeton}"
+            : ScanServeurService.ObtenirUrlJumelage();
+        if (url == null)
+        {
+            MessageService.Erreur("Aucune adresse réseau disponible : branchez l'ordinateur au Wi-Fi.");
+            return;
+        }
+        QrJumelage = QrHelper.GenererQr(url, 6);
+        UrlJumelage = url;
+        TelephoneVisible = true;
+    }
+
+    // Adresse d'un réseau local privé (box, routeur, Wi-Fi d'une école)
+    private static bool EstAdresseLocale(string ip)
+    {
+        var o = ip.Split('.');
+        if (o.Length != 4 || !int.TryParse(o[0], out var a) || !int.TryParse(o[1], out var b)) return false;
+        return a == 192 && b == 168 || a == 10 || a == 172 && b >= 16 && b <= 31;
+    }
+
+    // Ouvre la fiche d'un employé : identité, statut du compte, dernier pointage, score du mois
+    public void OuvrirFiche(int utilisateurId)
+    {
+        try
+        {
+            var ligne = EmployeProfilRepository.ObtenirLigne(utilisateurId);
+            if (ligne == null)
+            {
+                MessageService.Erreur("Badge inconnu");
+                return;
+            }
+            var profil = EmployeProfilRepository.CreerSiAbsent(utilisateurId);
+
+            Fiche = new FicheEmploye
+            {
+                Id = ligne.Id,
+                Nom = ligne.Nom,
+                Role = ligne.Role,
+                RoleLibelle = ligne.RoleLibelle,
+                Pressing = ligne.PressingNom ?? "Tous les pressings",
+                Matricule = profil.Matricule,
+                Statut = ligne.Actif ? "Compte actif" : "Compte désactivé",
+                DernierPointage = TexteDernierPointage(utilisateurId),
+                ScoreMois = TexteScoreMois(utilisateurId),
+                Photo = AvatarService.ObtenirImage(utilisateurId)
+            };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            MessageService.Erreur("Accès refusé");
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("Impossible d'ouvrir la fiche : " + ex.Message);
+        }
+    }
+
+    private static string TexteDernierPointage(int utilisateurId)
+    {
+        var p = PointageRepository.ObtenirDernier(utilisateurId);
+        if (p == null) return "Aucun pointage";
+        return p.Depart == null
+            ? $"Arrivée le {p.Arrivee:dd/MM/yyyy à HH:mm} (toujours présent)"
+            : $"{p.Arrivee:dd/MM/yyyy} : {p.Arrivee:HH:mm} à {p.Depart:HH:mm}";
+    }
+
+    // Le calcul du score arrive avec la tâche S2-43 : d'ici là, la fiche indique « Pas encore calculé »
+    private static string TexteScoreMois(int utilisateurId)
+    {
+        try
+        {
+            var maintenant = DateTime.Now;
+            var score = NotationService.CalculerScore(utilisateurId, maintenant.Year, maintenant.Month);
+            return $"{score.Total:0} / 100";
+        }
+        catch (NotImplementedException)
+        {
+            return "Pas encore calculé";
+        }
+        catch (Exception)
+        {
+            return "Indisponible";
+        }
     }
 
     private void ImporterPhoto(EmployeCarte? e)

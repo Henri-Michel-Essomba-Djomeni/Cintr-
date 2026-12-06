@@ -154,7 +154,7 @@
 </head>
 <body>
     <header>
-        <h1>Cintré · Scan</h1>
+        <h1>Cintré · Scan <small>(v2 badges)</small></h1>
         <span id="etat">Connexion…</span>
     </header>
 
@@ -261,27 +261,31 @@
             }
         }
 
-        // --- Envoi d'un ticket scanné ---
-        async function traiterTicket(ticket) {
-            ticket = ticket.trim().toUpperCase();
+        // --- Envoi d'un code scanné : ticket de pressing ou badge employé ---
+        async function traiterTicket(contenu) {
+            const brut = contenu.trim();
+            // Un badge commence par CINTRE:B: ; tout le reste est traité comme un ticket (comportement d'origine)
+            const estBadge = brut.toUpperCase().startsWith('CINTRE:B:');
+            const valeur = estBadge ? brut : brut.toUpperCase();
 
-            // Anti-doublon côté client : ignorer le même ticket pendant 3 secondes
+            // Anti-doublon côté client : ignorer le même code pendant 3 secondes
             const maintenant = Date.now();
-            if (ticket === dernierTicket && maintenant - dernierTicketDate < DELAI_DOUBLON_MS) {
+            if (valeur === dernierTicket && maintenant - dernierTicketDate < DELAI_DOUBLON_MS) {
                 return;
             }
-            dernierTicket = ticket;
+            dernierTicket = valeur;
             dernierTicketDate = maintenant;
 
             try {
-                const r = await fetch('/api/ticket', {
+                const r = await fetch(estBadge ? '/api/badge' : '/api/ticket', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ jeton, ticket })
+                    body: JSON.stringify(estBadge ? { jeton, badge: valeur } : { jeton, ticket: valeur })
                 });
 
                 if (r.ok) {
-                    afficherBanniere('Envoyé : ' + ticket, 'succes');
+                    // On n'affiche jamais le contenu d'un badge à l'écran du téléphone
+                    afficherBanniere(estBadge ? 'Badge envoyé' : 'Envoyé : ' + valeur, 'succes');
                     vibrer();
                 } else {
                     const texte = await r.text();
