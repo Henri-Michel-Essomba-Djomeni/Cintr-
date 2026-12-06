@@ -122,6 +122,8 @@ public class CommandesViewModel : ViewModelBase
         try
         {
             CommandeRepository.ChangerStatut(_selection.Id, _suivant.Value, user.Id);
+            if (_suivant.Value == StatutCommande.Pret)
+                    NotificationService.DeclencherAutomatique(EvenementNotification.Pret, _selection.Id);
             MessageService.Info("Statut mis à jour.");
             Actualiser();
         }

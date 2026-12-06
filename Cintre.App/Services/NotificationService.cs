@@ -44,30 +44,58 @@ public static class NotificationService
     // Messages
     // =========================================================
 
-    // Texte en français, sans emoji. Le nom du pressing et la devise viennent des paramètres.
-    public static string ConstruireMessage(EvenementNotification evenement, Commande c, Client client)
+    // Envoi automatique selon le réglage du pressing (Dépôt, Prêt ou Retrait).
+    // Ne fait rien si le réglage est désactivé, si la commande est introuvable
+    // ou si le client n'a pas de téléphone valide.
+    public static void DeclencherAutomatique(EvenementNotification evenement, int commandeId)
     {
-        var pressing = ParametresService.NomPressing;
+        try
+        {
+            var actif = evenement switch
+            {
+                EvenementNotification.Depot => ParametresService.WhatsAppAutoDepot,
+                EvenementNotification.Pret => ParametresService.WhatsAppAutoPret,
+                EvenementNotification.Retrait => ParametresService.WhatsAppAutoRetrait,
+                _ => false
+            };
+            if (!actif) return;
+
+            var commande = Cintre.App.Data.CommandeRepository.ObtenirParId(commandeId);
+            if (commande is null) return;
+
+            var client = Cintre.App.Data.ClientRepository.ObtenirParId(commande.ClientId);
+            if (client is null) return;
+
+            if (EnvoyerAutomatique(evenement, commande, client))
+                ToastService.Succes("WhatsApp ouvert pour " + client.Nom);
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("WhatsApp : " + ex.Message);
+        }
+    }
+    
+    // Message selon le modèle du pressing (ParametresService.ObtenirModele).
+    // Variables : {client} {pressing} {ticket} {total} {reste} {date_prevue} {jours}
+    public static string ConstruireMessage(EvenementNotification evenement, Commande c, Client client)
+        => Remplir(ParametresService.ObtenirModele(evenement), c, client, 0);
+
+    // Remplace les variables d'un modèle. Une variable inconnue disparaît :
+    // le client ne voit jamais de {...}.
+    public static string Remplir(string modele, Commande c, Client client, int jours)
+    {
         var devise = ParametresService.Devise;
 
-        switch (evenement)
-        {
-            case EvenementNotification.Depot:
-                return $"Bonjour {client.Nom}, votre commande {c.NumeroTicket} est bien enregistrée chez {pressing}. " +
-                       $"Retrait prévu le {Date(c.DatePrevue)}. Total : {Montant(c.MontantTotal)} {devise}. " +
-                       "Votre QR code est joint : présentez-le au retrait.";
+        var texte = modele
+            .Replace("{client}", client.Nom)
+            .Replace("{pressing}", ParametresService.NomPressing)
+            .Replace("{ticket}", $"{c.NumeroTicket}")
+            .Replace("{total}", Montant(c.MontantTotal) + " " + devise)
+            .Replace("{reste}", Montant(c.Reste) + " " + devise)
+            .Replace("{date_prevue}", Date(c.DatePrevue))
+            .Replace("{jours}", jours.ToString());
 
-            case EvenementNotification.Pret:
-                var reste = c.Reste > 0
-                    ? $"Reste à payer : {Montant(c.Reste)} {devise}."
-                    : "Elle est déjà réglée.";
-                return $"Bonjour {client.Nom}, votre commande {c.NumeroTicket} est prête chez {pressing}. " +
-                       $"{reste} Vous pouvez passer la récupérer.";
-
-            default:
-                return $"Merci {client.Nom} ! La commande {c.NumeroTicket} a bien été retirée le " +
-                       $"{Date(c.DateRetrait ?? DateTime.Now)}. À bientôt chez {pressing}.";
-        }
+        return System.Text.RegularExpressions.Regex.Replace(texte, @"\{[a-z_]+\}", "");
     }
 
     public static string ConstruireSujetEmail(EvenementNotification evenement, Commande c) => evenement switch
@@ -107,7 +135,7 @@ public static class NotificationService
             return false;
         }
     }
-    
+
     // Envoi "automatique" : prépare l'image du ticket, ouvre WhatsApp avec le message.
     // Le caissier appuie encore sur Envoyer. Retourne false (sans bruit) si le
     // client n'a pas de numéro valide.

@@ -1,3 +1,4 @@
+using Cintre.App.Models;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media.Imaging;
@@ -20,6 +21,8 @@ public static class ParametresService
     public static decimal RemiseFideliteMax { get; private set; } = 10;
     public static int JoursAbandon { get; private set; } = 30;
     public static bool WhatsAppAutoDepot { get; private set; } = true;
+    public static bool WhatsAppAutoPret { get; private set; } = true;
+    public static bool WhatsAppAutoRetrait { get; private set; } = false;
 
     // Logo du pressing courant, prêt à afficher (image figée) ; vide s'il n'y en a pas
     public static BitmapImage? Logo { get; private set; }
@@ -42,6 +45,8 @@ public static class ParametresService
         RemiseFideliteMax = Nombre("remise_fidelite_pourcent", 10);
         JoursAbandon = Entier("jours_abandon", 30);
         WhatsAppAutoDepot = Booleen("whatsapp_auto_depot", true);
+        WhatsAppAutoPret = Booleen("whatsapp_auto_pret", true);
+        WhatsAppAutoRetrait = Booleen("whatsapp_auto_retrait", false);
 
         ChargerLogo();
     }
@@ -125,4 +130,50 @@ public static class ParametresService
         ParametreRepository.Definir("whatsapp_auto_depot", actif ? "1" : "0");
         WhatsAppAutoDepot = actif;
     }
+    public static void DefinirWhatsAppAutoPret(bool actif)
+    {
+        ParametreRepository.Definir("whatsapp_auto_pret", actif ? "1" : "0");
+        WhatsAppAutoPret = actif;
+    }
+
+    public static void DefinirWhatsAppAutoRetrait(bool actif)
+    {
+        ParametreRepository.Definir("whatsapp_auto_retrait", actif ? "1" : "0");
+        WhatsAppAutoRetrait = actif;
+    }
+
+    // ---------- Modèles de messages (variables : {client} {pressing} {ticket}
+    // {total} {reste} {date_prevue} {jours}) ----------
+
+    public const string ModeleRappelParDefaut =
+        "Bonjour {client}, votre linge (ticket {ticket}) vous attend depuis {jours} jours chez {pressing}. Pensez à passer le récupérer. Merci !";
+
+    public static string ModeleParDefaut(EvenementNotification e) => e switch
+    {
+        EvenementNotification.Depot =>
+            "Bonjour {client}, merci d'avoir confié votre linge à {pressing}. Ticket : {ticket}. Total : {total}. Retrait prévu le {date_prevue}. À bientôt !",
+        EvenementNotification.Pret =>
+            "Bonjour {client}, votre linge (ticket {ticket}) est prêt chez {pressing}. Reste à payer : {reste}. Nous vous attendons !",
+        _ =>
+            "Merci {client} ! Votre linge (ticket {ticket}) a bien été retiré. À très bientôt chez {pressing}."
+    };
+
+    private static string CleModele(EvenementNotification e) => e switch
+    {
+        EvenementNotification.Depot => "msg_depot",
+        EvenementNotification.Pret => "msg_pret",
+        _ => "msg_retrait"
+    };
+
+    public static string ObtenirModele(EvenementNotification e)
+        => Texte(CleModele(e), ModeleParDefaut(e));
+
+    public static void DefinirModele(EvenementNotification e, string texte)
+        => ParametreRepository.Definir(CleModele(e), (texte ?? "").Trim());
+
+    public static string ObtenirModeleRappel()
+        => Texte("msg_rappel", ModeleRappelParDefaut);
+
+    public static void DefinirModeleRappel(string texte)
+        => ParametreRepository.Definir("msg_rappel", (texte ?? "").Trim());
 }
