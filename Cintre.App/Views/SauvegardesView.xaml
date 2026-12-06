@@ -2,5 +2,169 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Cintre.App.Controls">
-    <controls:EmptyState Titre="Bientôt disponible" Message="L'écran « Sauvegardes » sera disponible prochainement."/>
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,24">
+
+            <TextBlock Text="Sauvegardes" Style="{StaticResource TitrePage}" Margin="0,0,0,24"/>
+
+            <!-- ===== Dernière sauvegarde + actions ===== -->
+            <Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="Dernière sauvegarde réussie" Style="{StaticResource Legende}"/>
+                        <TextBlock Text="{Binding DerniereDate}" FontSize="24" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TexteBrush}" Margin="0,6,0,0"/>
+                        <TextBlock Text="{Binding DerniereTaille}" Foreground="{DynamicResource TexteDiscretBrush}"
+                                   Margin="0,2,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <controls:CountUpText x:Name="Compteur" FontSize="28" FontWeight="SemiBold"
+                                                  Foreground="{DynamicResource PrimaireBrush}"/>
+                            <TextBlock Text=" sauvegardes conservées" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                       Foreground="{DynamicResource TexteDiscretBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="260">
+                        <Button Content="Sauvegarder maintenant" Style="{StaticResource BoutonPrimaire}"
+                                Command="{Binding CreerCommand}"
+                                Visibility="{Binding PeutSauvegarder, Converter={StaticResource BoolVis}}"/>
+                        <Button Content="Restaurer depuis un fichier…" Style="{StaticResource BoutonSecondaire}"
+                                Margin="0,8,0,0" Command="{Binding ChoisirFichierCommand}"
+                                Visibility="{Binding PeutRestaurer, Converter={StaticResource BoolVis}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0"
+                                    Visibility="{Binding Occupe, Converter={StaticResource BoolVis}}">
+                            <controls:LoadingSpinner EstActif="{Binding Occupe}" Width="22" Height="22"/>
+                            <TextBlock Text="{Binding Progression}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                       Foreground="{DynamicResource TexteDiscretBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===== Historique ===== -->
+            <Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="Historique" Style="{StaticResource TitreCarte}" VerticalAlignment="Center"/>
+                        <Button Content="Actualiser" Style="{StaticResource BoutonFantome}"
+                                HorizontalAlignment="Right" Command="{Binding ActualiserCommand}"/>
+                    </Grid>
+
+                    <controls:LoadingSpinner EstActif="{Binding EnChargement}" HorizontalAlignment="Center" Margin="0,16"/>
+
+                    <DataGrid ItemsSource="{Binding Lignes}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              CanUserDeleteRows="False" CanUserResizeRows="False" CanUserReorderColumns="False"
+                              GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
+                              Background="Transparent" BorderThickness="0" SelectionMode="Single"
+                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                              ColumnHeaderStyle="{StaticResource EnTeteColonne}"
+                              RowStyle="{StaticResource LigneTableau}"
+                              CellStyle="{StaticResource CelluleTableau}">
+                        <DataGrid.Style>
+                            <Style TargetType="DataGrid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EstVide}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.Style>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="1.6*"/>
+                            <DataGridTextColumn Header="Taille" Binding="{Binding Taille}" Width="*"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*"/>
+                            <DataGridTextColumn Header="Machine" Binding="{Binding Machine}" Width="1.4*"/>
+                            <DataGridTextColumn Header="Copies" Binding="{Binding Copies}" Width="1.4*"/>
+                            <DataGridTemplateColumn Header="Statut" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border VerticalAlignment="Center" HorizontalAlignment="Left">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource Badge}">
+                                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding EstOk}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Statut}" Style="{StaticResource BadgeTexte}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Restaurer" Style="{StaticResource BoutonSecondaire}"
+                                                Command="{Binding DataContext.RestaurerCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                CommandParameter="{Binding}"
+                                                Visibility="{Binding DataContext.PeutRestaurer, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolVis}}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <controls:EmptyState Icone="{StaticResource IconInfo}"
+                                         Titre="Aucune sauvegarde"
+                                         Message="Clique sur « Sauvegarder maintenant » pour créer la première."
+                                         Visibility="{Binding EstVide, Converter={StaticResource BoolVis}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== Chiffrement et sauvegarde automatique ===== -->
+            <Border Style="{StaticResource Carte}">
+                <StackPanel>
+                    <TextBlock Text="Chiffrement et sauvegarde automatique" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
+
+                    <TextBlock Style="{StaticResource Legende}" TextWrapping="Wrap">
+                        <TextBlock.Text>Les sauvegardes sont chiffrées avec une phrase secrète. Sans elle, elles sont illisibles : garde-la en lieu sûr.</TextBlock.Text>
+                    </TextBlock>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
+                                Visibility="{Binding PeutDefinirPhrase, Converter={StaticResource BoolVis}}">
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Phrase secrète : non définie"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PhraseDefinie}" Value="True">
+                                            <Setter Property="Text" Value="Phrase secrète : définie"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource SuccesTexteBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Content="Définir / changer la phrase" Style="{StaticResource BoutonSecondaire}"
+                                Command="{Binding DefinirPhraseCommand}"/>
+                    </StackPanel>
+
+                    <!-- Réglages branchés sur BackupScheduler à l'étape S2-17 : désactivés d'ici là -->
+                    <StackPanel Orientation="Horizontal" Margin="0,20,0,0" IsEnabled="False">
+                        <CheckBox Content="Sauvegarde automatique toutes les" Style="{StaticResource CaseCocher}"
+                                  IsChecked="{Binding AutoActif}" VerticalAlignment="Center"/>
+                        <TextBox Style="{StaticResource ChampTexte}" Width="70" Margin="10,0,10,0"
+                                 Text="{Binding IntervalleMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="minutes" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TexteDiscretBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
