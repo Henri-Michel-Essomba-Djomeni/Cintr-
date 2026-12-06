@@ -1,0 +1,45 @@
+<Window x:Class="Cintre.App.Views.BadgeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Cintre.App.Controls"
+        Title="Badge employé" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource FondBrush}" FontFamily="Segoe UI" FontSize="14"
+        Foreground="{DynamicResource TexteBrush}">
+
+    <StackPanel Margin="32,24">
+        <TextBlock x:Name="TxtTitre" Style="{StaticResource TitreCarte}"/>
+        <TextBlock Text="Aperçu du recto et du verso. Le badge reste clair, même en mode sombre."
+                   Style="{StaticResource Legende}" Margin="0,4,0,16"/>
+
+        <!-- Recto et verso côte à côte, un peu agrandis -->
+        <StackPanel Orientation="Horizontal">
+            <Border Style="{StaticResource Carte}" Padding="16">
+                <StackPanel>
+                    <Viewbox Width="388">
+                        <controls:BadgeVisuel x:Name="ApercuRecto"/>
+                    </Viewbox>
+                    <TextBlock Text="Recto" Style="{StaticResource Legende}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Carte}" Padding="16" Margin="24,0,0,0">
+                <StackPanel>
+                    <Viewbox Width="388">
+                        <controls:BadgeVisuel x:Name="ApercuVerso"/>
+                    </Viewbox>
+                    <TextBlock Text="Verso" Style="{StaticResource Legende}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <TextBlock x:Name="TxtStatut" Margin="0,16,0,0" TextWrapping="Wrap" Style="{StaticResource Legende}"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+            <Button Content="Enregistrer en PDF" Style="{StaticResource BoutonPrimaire}" Click="EnregistrerPdf_Click"/>
+            <Button Content="Imprimer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" Click="Imprimer_Click"/>
+            <Button Content="Régénérer le jeton" Style="{StaticResource BoutonDanger}" Margin="8,0,0,0" Click="Regenerer_Click"
+                    ToolTip="En cas de perte : l'ancien badge ne fonctionnera plus"/>
+            <Button Content="Fermer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

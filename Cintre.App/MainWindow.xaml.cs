@@ -13,6 +13,7 @@ public partial class MainWindow : Window
         AppliquerDroits();
         MettreAJourContexte();
 
+        BadgeScanService.Demarrer();
         MettreAJourBoutonTheme(ThemeService.EstSombre);
         ThemeService.ThemeChange += MettreAJourBoutonTheme;
 
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
         NavigationService.EcranChange += SynchroniserMenu;
         Closed += (_, _) =>
         {
+            BadgeScanService.Arreter();
             ThemeService.ThemeChange -= MettreAJourBoutonTheme;
             Session.ContexteChange -= OnContexteChange;
             NavigationService.EcranChange -= SynchroniserMenu;
