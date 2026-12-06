@@ -23,6 +23,10 @@ public partial class MainWindow : Window
             ThemeService.ThemeChange -= MettreAJourBoutonTheme;
             Session.ContexteChange -= OnContexteChange;
             NavigationService.EcranChange -= SynchroniserMenu;
+
+            // S2-36 : on arrête le suivi d'inactivité quand la fenêtre se ferme
+            InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
+            InactiviteService.Arreter();
         };
 
         var nom = Session.UtilisateurCourant?.Nom;
@@ -32,6 +36,11 @@ public partial class MainWindow : Window
         NavigationService.Initialiser(ZoneContenu);
         ToastService.Initialiser(ZoneToasts);
         NavigationService.Naviguer("Dashboard");
+
+        // S2-36 : déconnexion après inactivité. TEST : 2 minutes. Remettre 15 avant le commit final.
+        InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
+        InactiviteService.DeconnexionDemandee += DeconnecterParInactivite;
+        InactiviteService.Demarrer(15);
     }
 
     private void Menu_Click(object sender, RoutedEventArgs e)
@@ -51,6 +60,13 @@ public partial class MainWindow : Window
 
     private void Deconnexion_Click(object sender, RoutedEventArgs e)
     {
+        Cintre.App.App.Deconnecter();
+    }
+
+    // S2-36 : même déconnexion que le bouton, déclenchée par l'inactivité
+    private void DeconnecterParInactivite()
+    {
+        InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
         Cintre.App.App.Deconnecter();
     }
 
