@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO;
 using System.Windows.Media.Imaging;
+using Cintre.App.Data;
+using Cintre.App.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -142,8 +144,50 @@ public static class ExportPdfService
             $"{resume.NbPaiements} paiement(s) enregistré(s)");
     }
 
-    // TODO S2-21 (suite) : rapport des commandes d'une période
-    public static byte[] GenererRapportCommandes(DateTime debut, DateTime fin) => throw new NotImplementedException();
+       // Rapport des commandes déposées entre deux dates (bornes incluses)
+    public static byte[] GenererRapportCommandes(DateTime debut, DateTime fin)
+    {
+        if (fin < debut) (debut, fin) = (fin, debut);
+        DateTime de = debut.Date;
+        DateTime jusque = fin.Date.AddDays(1);
+
+        var commandes = CommandeRepository.Rechercher("", null)
+            .Where(c => c.DateDepot >= de && c.DateDepot < jusque)
+            .OrderBy(c => c.DateDepot)
+            .ToList();
+
+        var lignes = commandes.Select(c => new object?[]
+        {
+            c.NumeroTicket,
+            c.ClientNom,
+            c.DateDepot.ToString("dd/MM/yyyy", Francais),
+            LibelleStatut(c.Statut),
+            c.MontantTotal,
+            c.MontantPaye,
+            c.Reste
+        }).ToList();
+
+        string pied = $"{commandes.Count} commande(s)  ·  Total {Formater(commandes.Sum(c => c.MontantTotal))}" +
+                      $"  ·  Payé {Formater(commandes.Sum(c => c.MontantPaye))}" +
+                      $"  ·  Reste {Formater(commandes.Sum(c => c.Reste))}";
+
+        return GenererTableau(
+            "Rapport des commandes",
+            $"Du {de.ToString("dd/MM/yyyy", Francais)} au {fin.Date.ToString("dd/MM/yyyy", Francais)}",
+            new[] { "Ticket", "Client", "Dépôt", "Statut", "Total", "Payé", "Reste" },
+            lignes,
+            pied);
+    }
+
+    private static string LibelleStatut(StatutCommande statut) => statut.ToString() switch
+    {
+        "Recu" => "Reçu",
+        "EnTraitement" => "En traitement",
+        "Pret" => "Prêt",
+        "Retire" => "Retiré",
+        "Annule" => "Annulé",
+        var autre => autre
+    };
 
     // Montant (decimal) : « 12 500 FCFA » ; entier : tel quel ; date : jj/mm/aaaa hh:mm
     private static string Formater(object? valeur) => valeur switch
