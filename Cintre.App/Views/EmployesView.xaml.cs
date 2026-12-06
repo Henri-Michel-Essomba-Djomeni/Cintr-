@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Cintre.App.Helpers;
 using Cintre.App.Services;
 using Cintre.App.ViewModels;
@@ -20,9 +21,36 @@ public partial class EmployesView : UserControl
         {
             Session.ContexteChange -= _vm.Recharger;
             Session.ContexteChange += _vm.Recharger;
+            BadgeScanService.FicheDemandee -= _vm.OuvrirFiche;
+            BadgeScanService.FicheDemandee += _vm.OuvrirFiche;
         };
-        Unloaded += (_, _) => Session.ContexteChange -= _vm.Recharger;
+        Unloaded += (_, _) =>
+        {
+            Session.ContexteChange -= _vm.Recharger;
+            BadgeScanService.FicheDemandee -= _vm.OuvrirFiche;
+        };
     }
+
+    // Bouton « Scanner un badge » : affiche la zone et donne le focus au champ (la douchette tape dedans)
+    private void Scanner_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.ScanVisible = !_vm.ScanVisible;
+        if (_vm.ScanVisible)
+            Dispatcher.BeginInvoke(() => ChampScan.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    // Une douchette USB se comporte comme un clavier : texte du badge puis Entrée
+    private void ChampScan_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        _vm.ValiderScan();
+        ChampScan.Focus();
+    }
+
+    private void Webcam_Click(object sender, RoutedEventArgs e) => _vm.OuvrirScanWebcam();
+
+    private void Telephone_Click(object sender, RoutedEventArgs e) => _vm.PreparerTelephone();
 
     private void Badge_Click(object sender, RoutedEventArgs e)
     {

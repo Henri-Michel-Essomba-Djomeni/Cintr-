@@ -53,6 +53,21 @@ public static class EmployeProfilRepository
             Contexte(id));
     }
 
+    // Retrouve un employé par le jeton de son badge. Réservé aux Admin et SuperAdmin ; un Admin ne retrouve
+    // que les employés de son pressing. Vide si le jeton est inconnu (ou si le badge a été régénéré).
+    public static EmployeProfil? ObtenirParJeton(string jeton)
+    {
+        if (!PeutGerer) return null;
+
+        using var cx = DbConnectionFactory.Creer();
+        return cx.QueryFirstOrDefault<EmployeProfil>(
+            @"SELECT e.* FROM employe_profil e
+              JOIN utilisateur u ON u.id = e.utilisateur_id
+              WHERE e.jeton_badge = @jeton
+                AND (@super OR u.pressing_id = @pc::int)",
+            new { jeton, @super = Session.EstSuperAdmin, pc = Session.PressingCourantId });
+    }
+
     // Seulement la photo (octets JPEG) ; vide s'il n'y en a pas. Sans le jeton du badge : sert à l'avatar,
     // que n'importe quel écran peut afficher.
     public static byte[]? ObtenirPhoto(int utilisateurId)
@@ -116,7 +131,7 @@ public static class EmployeProfilRepository
         using var cx = DbConnectionFactory.Creer();
         return cx.QueryFirstOrDefault<EmployeLigne>(
             @"SELECT u.id, u.nom, u.role, u.pressing_id, p.nom AS pressing_nom, p.telephone AS pressing_telephone,
-                     e.matricule, (e.photo IS NOT NULL) AS a_photo
+                     e.matricule, (e.photo IS NOT NULL) AS a_photo, u.actif
               FROM utilisateur u
               LEFT JOIN pressing p ON p.id = u.pressing_id
               LEFT JOIN employe_profil e ON e.utilisateur_id = u.id

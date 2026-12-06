@@ -11,6 +11,7 @@ public class EmployeLigne
     public string? PressingTelephone { get; set; }
     public string? Matricule { get; set; }          // vide tant que le profil n'est pas créé
     public bool APhoto { get; set; }
+    public bool Actif { get; set; } = true;
 
     public string RoleLibelle => Role switch
     {
