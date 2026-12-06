@@ -154,4 +154,16 @@ public static class RecuperationService
     // Demandes Utilisee sur les 30 derniers jours (utilisé par S2-36)
     public static int CompterOublisSur30Jours(int utilisateurId)
         => RecuperationRepository.CompterUtilisees30Jours(utilisateurId);
+
+    // Pour le compteur de l'écran « Mot de passe oublié ». Retourne null s'il n'y a rien à compter.
+    public static int? SecondesRestantes(string login)
+    {
+        if (string.IsNullOrWhiteSpace(login)) return null;
+
+        var utilisateur = UtilisateurRepository.ObtenirParLogin(login.Trim());
+        if (utilisateur == null || !utilisateur.Actif) return null;
+
+        var secondes = RecuperationRepository.SecondesRestantes(utilisateur.Id);
+        return secondes is > 0 ? secondes : null;
+    }
 }

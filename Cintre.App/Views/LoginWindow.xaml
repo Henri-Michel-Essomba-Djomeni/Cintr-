@@ -92,6 +92,9 @@
                         IsDefault="True"
                         Command="{Binding ConnecterCommand}"
                         CommandParameter="{Binding ElementName=ChampMdp}"/>
+				<Button Content="Mot de passe oublié ?" Style="{StaticResource BoutonFantome}"
+		HorizontalAlignment="Center" Margin="0,8,0,0"
+		Command="{Binding MotDePasseOublieCommand}"/>
             </StackPanel>
         </Grid>
     </Grid>
