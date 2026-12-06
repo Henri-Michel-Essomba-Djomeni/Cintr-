@@ -64,7 +64,45 @@ public static class BackupService
             return null;
         }
     }
+        // ---------- Compte PostgreSQL pour pg_dump / pg_restore ----------
+    // Les tables sont protégées par l'isolation par pressing : le compte de l'application ne peut pas
+    // tout sauvegarder. Il faut un compte qui contourne cette isolation (ex. postgres).
+    // Même principe que la phrase secrète : chiffré par DPAPI, jamais en clair sur le disque.
 
+    private static string CheminCompte => Path.Combine(DossierCintre, "compte_sauvegarde.bin");
+
+    public static void DefinirCompteSauvegarde(string utilisateur, string motDePasse)
+    {
+        if (string.IsNullOrWhiteSpace(utilisateur) || string.IsNullOrEmpty(motDePasse))
+            throw new ArgumentException("L'identifiant et le mot de passe du compte sont obligatoires.");
+
+        Directory.CreateDirectory(DossierCintre);
+        byte[] protege = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(utilisateur.Trim() + "\n" + motDePasse), null, DataProtectionScope.LocalMachine);
+        File.WriteAllBytes(CheminCompte, protege);
+    }
+
+    // Public : RestoreService (S2-16) utilise le même compte
+    public static (string utilisateur, string motDePasse) ObtenirCompteSauvegarde()
+    {
+        try
+        {
+            if (File.Exists(CheminCompte))
+            {
+                string texte = Encoding.UTF8.GetString(
+                    ProtectedData.Unprotect(File.ReadAllBytes(CheminCompte), null, DataProtectionScope.LocalMachine));
+                int i = texte.IndexOf('\n');
+                if (i > 0) return (texte[..i], texte[(i + 1)..]);
+            }
+        }
+        catch (CryptographicException)
+        {
+            // fichier illisible sur ce PC : on retombe sur le compte de l'application
+        }
+
+        var c = ConfigService.Obtenir();
+        return (c.Utilisateur, c.MotDePasse);
+    }
     // ---------- Chiffrement (AES-256-GCM, clé dérivée de la phrase par PBKDF2) ----------
 
     public static void ChiffrerFichier(string source, string cible, string phrase)
@@ -156,12 +194,13 @@ public static class BackupService
             string pgDump = OutilsPostgres.TrouverExecutable("pg_dump")
                 ?? throw new InvalidOperationException("pg_dump est introuvable. Installe PostgreSQL (outils en ligne de commande) sur cette machine.");
 
-            var config = ConfigService.Obtenir();
+                       var config = ConfigService.Obtenir();
+            var (utilisateur, motDePasse) = ObtenirCompteSauvegarde();
             // -Fc : format compressé ; -w : ne jamais demander de mot de passe (le mot de passe passe par PGPASSWORD)
-            string arguments = $"-h \"{config.Host}\" -p {config.Port} -U \"{config.Utilisateur}\" -d \"{config.Base}\" -Fc -w -f \"{temporaire}\"";
+            string arguments = $"-h \"{config.Host}\" -p {config.Port} -U \"{utilisateur}\" -d \"{config.Base}\" -Fc -w -f \"{temporaire}\"";
 
             using var delai = new CancellationTokenSource(TimeSpan.FromMinutes(DelaiMaxMinutes));
-            var (code, _, erreur) = await OutilsPostgres.ExecuterAsync(pgDump, arguments, config.MotDePasse, delai.Token);
+            var (code, _, erreur) = await OutilsPostgres.ExecuterAsync(pgDump, arguments, motDePasse, delai.Token);
             if (code != 0)
                 throw new InvalidOperationException("pg_dump a échoué : " + erreur.Trim());
 
