@@ -10,6 +10,8 @@ using Cintre.App.Helpers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Cintre.App.Services;
@@ -22,6 +24,12 @@ public static class ScanServeurService
     // Format attendu d'un numéro de ticket (ex : AB-20261130-0001)
     private static readonly Regex FormatTicket =
         new(@"^[A-Z0-9]{2,6}-[0-9]{8}-[0-9]{4}$", RegexOptions.Compiled);
+
+    // Format d'un badge employé : préfixe + jeton de 32 caractères hexadécimaux
+    private static readonly Regex FormatBadge =
+        new(@"^CINTRE:B:[0-9A-Fa-f]{32}$", RegexOptions.Compiled);
+    private static string? _dernierBadge;
+    private static DateTime _dernierBadgeDate;
 
     // Anti-doublon : ticket + horodatage du dernier envoi accepté
     private static string? _dernierTicket;
@@ -43,6 +51,9 @@ public static class ScanServeurService
     /// Déclenché sur le thread d'interface quand un ticket valide est reçu.
     public static event Action<string>? TicketRecu;
 
+    /// Déclenché sur le thread d'interface quand un badge employé (CINTRE:B:<jeton>) est reçu.
+    public static event Action<string>? BadgeRecu;
+
     /// Déclenché sur le thread d'interface quand un téléphone ouvre la page de scan.
     public static event Action? TelephoneConnecte;
 
@@ -61,6 +72,9 @@ public static class ScanServeurService
 
             // Pas de logs console : c'est une application de bureau
             builder.Logging.ClearProviders();
+
+            // À la fermeture, ne pas attendre les connexions ouvertes (un téléphone en garde une) : 2 s au maximum
+            builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(2));
 
             // HTTPS avec le certificat auto-signé, sur toutes les interfaces réseau
             builder.WebHost.ConfigureKestrel(options =>
@@ -105,8 +119,17 @@ public static class ScanServeurService
 
         try
         {
-            _app?.StopAsync().GetAwaiter().GetResult();
-            _app?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            // Arrêt court, hors du thread d'interface (sinon la fermeture peut rester bloquée et le terminal ne rend pas la main)
+            var app = _app;
+            if (app != null)
+            {
+                using var delai = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                Task.Run(async () =>
+                {
+                    await app.StopAsync(delai.Token);
+                    await app.DisposeAsync();
+                }).Wait(TimeSpan.FromSeconds(3));
+            }
         }
         catch
         {
@@ -137,6 +160,9 @@ public static class ScanServeurService
         {
             if (!JetonQueryValide(ctx))
                 return Results.StatusCode(401);
+
+            // Toujours la dernière version de la page (jamais de copie gardée par le navigateur)
+            ctx.Response.Headers.CacheControl = "no-store";
 
             var flux = Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream("web.scan.html");
@@ -206,6 +232,33 @@ public static class ScanServeurService
             // Notifier l'interface WPF sur le thread principal
             Application.Current?.Dispatcher.BeginInvoke(() =>
                 TicketRecu?.Invoke(ticket));
+
+            return Results.Ok();
+        });
+
+        // Réception d'un badge employé scanné (corps : { "jeton": "...", "badge": "CINTRE:B:..." })
+        app.MapPost("/api/badge", async (HttpContext ctx) =>
+        {
+            var corps = await LireCorps(ctx);
+            if (corps is not { } c3 || !JetonCorpsValide(c3))
+                return Results.StatusCode(401);
+
+            if (!c3.TryGetProperty("badge", out var badgeElement))
+                return Results.BadRequest("badge manquant");
+
+            var badge = badgeElement.GetString()?.Trim();
+            if (badge == null || !FormatBadge.IsMatch(badge))
+                return Results.BadRequest("format de badge invalide");
+
+            // Anti-doublon : même badge reçu dans les 2 dernières secondes
+            if (badge == _dernierBadge && DateTime.UtcNow - _dernierBadgeDate < DelaiDoublon)
+                return Results.Ok();
+
+            _dernierBadge = badge;
+            _dernierBadgeDate = DateTime.UtcNow;
+
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+                BadgeRecu?.Invoke(badge));
 
             return Results.Ok();
         });
