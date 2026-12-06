@@ -25,10 +25,19 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
-            <TextBlock Text="Employés" Style="{StaticResource TitrePage}"/>
-            <TextBlock Text="{Binding SousTitre}" Style="{StaticResource Legende}" Margin="0,4,0,0"/>
-        </StackPanel>
+        <Grid Grid.Row="0" Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Employés" Style="{StaticResource TitrePage}"/>
+                <TextBlock Text="{Binding SousTitre}" Style="{StaticResource Legende}" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Button Grid.Column="1" Content="Planche de badges (A4)" Style="{StaticResource BoutonSecondaire}"
+                    VerticalAlignment="Center" Click="Planche_Click"
+                    ToolTip="Tous les badges de la liste, 8 par page, pour impression en lot"/>
+        </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Employes}">
@@ -75,8 +84,11 @@
                                 <TextBlock Text="{Binding Matricule}" Style="{StaticResource LegendeCentree}" Margin="0,8,0,0"/>
                                 <TextBlock Text="{Binding PressingNom}" Style="{StaticResource LegendeCentree}"/>
 
+                                <Button Content="Voir le badge" Style="{StaticResource BoutonPrimaire}"
+                                        Margin="0,16,0,0" Click="Badge_Click"/>
+
                                 <Button Content="Importer une photo" Style="{StaticResource BoutonSecondaire}"
-                                        Margin="0,16,0,0"
+                                        Margin="0,8,0,0"
                                         Command="{Binding DataContext.ImporterPhotoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"/>
                             </StackPanel>
