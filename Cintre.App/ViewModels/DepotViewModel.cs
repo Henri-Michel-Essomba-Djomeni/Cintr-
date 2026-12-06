@@ -515,9 +515,21 @@ public class DepotViewModel : ViewModelBase
         {
             // on relit la commande pour avoir les lignes et le nom du client complets
             var aEnvoyer = CommandeRepository.ObtenirParId(idCommande) ?? commande;
+            // S2-24 : WhatsApp automatique si l'option est active et le numéro valide ;
+        // sinon (ou en cas d'échec) on garde la fenêtre d'envoi habituelle.
+        if (ParametresService.WhatsAppAutoDepot
+            && clientPourEnvoi is not null
+            && NotificationService.EnvoyerAutomatique(
+                EvenementNotification.Depot, aEnvoyer, clientPourEnvoi))
+        {
+            ToastService.Succes("WhatsApp ouvert pour " + clientPourEnvoi.Nom);
+        }
+        else
+        {
             var fenetre = new Cintre.App.Views.EnvoiClientWindow(
                 EvenementNotification.Depot, aEnvoyer, clientPourEnvoi);
             fenetre.ShowDialog();
+        }
         }
         catch (Exception ex)
         {

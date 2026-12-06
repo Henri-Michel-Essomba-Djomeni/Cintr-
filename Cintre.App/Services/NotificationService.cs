@@ -107,6 +107,29 @@ public static class NotificationService
             return false;
         }
     }
+    
+    // Envoi "automatique" : prépare l'image du ticket, ouvre WhatsApp avec le message.
+    // Le caissier appuie encore sur Envoyer. Retourne false (sans bruit) si le
+    // client n'a pas de numéro valide.
+    public static bool EnvoyerAutomatique(EvenementNotification evenement, Commande c, Client client)
+    {
+        try
+        {
+            if (NormaliserTelephone(client.Telephone) is null)
+                return false;
+
+            byte[]? png = null;
+            try { png = TicketService.GenererImagePng(c, client); }
+            catch { /* sans image : le message part quand même */ }
+
+            return PreparerWhatsApp(evenement, c, client, png);
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("WhatsApp : " + ex.Message);
+            return false;
+        }
+    }
 
     // Copie l'image du ticket dans le presse-papiers, ouvre la conversation avec le message écrit.
     // Le caissier appuie sur Ctrl+V puis sur Envoyer (WhatsApp ne permet pas l'envoi automatique d'une image).

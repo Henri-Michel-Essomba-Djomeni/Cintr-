@@ -19,6 +19,7 @@ public static class ParametresService
     public static int SeuilPointsRemise { get; private set; } = 50;
     public static decimal RemiseFideliteMax { get; private set; } = 10;
     public static int JoursAbandon { get; private set; } = 30;
+    public static bool WhatsAppAutoDepot { get; private set; } = true;
 
     // Logo du pressing courant, prêt à afficher (image figée) ; vide s'il n'y en a pas
     public static BitmapImage? Logo { get; private set; }
@@ -40,6 +41,7 @@ public static class ParametresService
         SeuilPointsRemise = Entier("seuil_points_remise", 50);
         RemiseFideliteMax = Nombre("remise_fidelite_pourcent", 10);
         JoursAbandon = Entier("jours_abandon", 30);
+        WhatsAppAutoDepot = Booleen("whatsapp_auto_depot", true);
 
         ChargerLogo();
     }
@@ -108,4 +110,19 @@ public static class ParametresService
     private static decimal Nombre(string cle, decimal defaut)
         => decimal.TryParse(ParametreRepository.Obtenir(cle), NumberStyles.Number,
                             CultureInfo.InvariantCulture, out var n) ? n : defaut;
+
+    private static bool Booleen(string cle, bool defaut)
+    {
+        var valeur = ParametreRepository.Obtenir(cle);
+        if (string.IsNullOrWhiteSpace(valeur)) return defaut;
+        return valeur == "1"
+            || valeur.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || valeur.Equals("oui", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static void DefinirWhatsAppAutoDepot(bool actif)
+    {
+        ParametreRepository.Definir("whatsapp_auto_depot", actif ? "1" : "0");
+        WhatsAppAutoDepot = actif;
+    }
 }
