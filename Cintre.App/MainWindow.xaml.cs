@@ -65,11 +65,32 @@ public partial class MainWindow : Window
     // Masque les entrées du menu que le rôle n'a pas le droit d'ouvrir
     private void AppliquerDroits()
     {
-        foreach (var bouton in PanneauMenu.Children.OfType<RadioButton>())
+        // Un titre de groupe disparaît si aucune entrée n'est visible dessous
+        TextBlock? titre = null;
+        bool groupeAUneEntree = false;
+
+        void FermerGroupe()     
         {
-            if (bouton.Tag is string ecran)
-                bouton.Visibility = AuthService.PeutAcceder(ecran) ? Visibility.Visible : Visibility.Collapsed;
+            if (titre != null)
+                titre.Visibility = groupeAUneEntree ? Visibility.Visible : Visibility.Collapsed;
+}
+
+        foreach (var element in PanneauMenu.Children)
+        {
+            if (element is TextBlock { Tag: "TitreMenu" } nouveauTitre)
+            {
+                FermerGroupe();
+                titre = nouveauTitre;
+                groupeAUneEntree = false;
+            }
+            else if (element is RadioButton { Tag: string ecran } bouton)
+            {
+                bool visible = AuthService.PeutAcceder(ecran);
+                bouton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible) groupeAUneEntree = true;
+            }
         }
+        FermerGroupe();
     }
 
     private void MettreAJourContexte()

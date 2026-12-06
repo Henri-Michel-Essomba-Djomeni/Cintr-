@@ -12,10 +12,12 @@
 
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
   <!-- Les scripts SQL sont embarqués dans l'exécutable : DatabaseInitializer les lit sans dépendre d'un dossier -->

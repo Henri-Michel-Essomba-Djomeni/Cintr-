@@ -10,7 +10,10 @@ public static class NavigationService
     public static readonly string[] Ecrans =
     {
         "Dashboard", "Depot", "Commandes", "Retrait", "Caisse", "Incidents",
-        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Employes", "Pointage", "Notation", "Parametres", "Pressings"
+        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres", "Pressings",
+        // Semaine 2
+        "Rappels", "ModelesMessages", "Sauvegardes", "Machines", "Audit",
+        "Recuperations", "Employes", "Pointage", "Notation", "Licence"
     };
 
     private static ContentControl? _zone;
