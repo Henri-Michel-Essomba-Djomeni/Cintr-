@@ -12,6 +12,10 @@ public static class BadgeScanService
     private static readonly Regex Jeton = new("^[0-9a-fA-F]{32}$", RegexOptions.Compiled);
     private static int? _ficheEnAttente;
 
+    // Un écran peut prendre en charge les badges scannés (l'écran Pointage y enregistre l'arrivée ou le départ).
+    // Il retourne vrai s'il a traité le badge ; sinon la fiche de l'employé s'ouvre.
+    public static Func<EmployeProfil, bool>? GestionnaireBadge { get; set; }
+
     // Déclenché quand une fiche doit s'ouvrir alors que l'écran Employés est déjà affiché
     public static event Action<int>? FicheDemandee;
 
@@ -57,6 +61,25 @@ public static class BadgeScanService
         NavigationService.Naviguer("Employes");
     }
 
+    // Ouvre la page de scan dans le navigateur de CET ordinateur : la webcam de l'ordinateur sert de lecteur.
+    // Aucun réseau entre appareils : c'est la solution la plus sûre pour une démonstration.
+    public static void OuvrirScanWebcam()
+    {
+        if (!ScanServeurService.EstDemarre && !ScanServeurService.Demarrer())
+            return;
+
+        try
+        {
+            var url = $"https://localhost:{ScanServeurService.Port}/scan?t={ScanServeurService.Jeton}";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            MessageService.Info("Page de scan ouverte dans le navigateur. Si Chrome affiche un avertissement : Paramètres avancés, puis Continuer.");
+        }
+        catch (Exception ex)
+        {
+            MessageService.Erreur("Impossible d'ouvrir le navigateur : " + ex.Message);
+        }
+    }
+
     // Lu (et effacé) par l'écran Employés quand il s'ouvre
     public static int? PrendreFicheEnAttente()
     {
@@ -76,6 +99,8 @@ public static class BadgeScanService
                 MessageService.Erreur("Badge inconnu");
                 return;
             }
+            if (GestionnaireBadge?.Invoke(profil) == true)
+                return;
             OuvrirFiche(profil);
         }
         catch (UnauthorizedAccessException)

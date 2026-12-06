@@ -147,24 +147,8 @@ public class EmployesViewModel : ViewModelBase
             BadgeScanService.Scanner(texte);
     }
 
-    // Ouvre la page de scan dans le navigateur de CET ordinateur : la webcam de l'ordinateur sert de lecteur.
-    // Aucun réseau entre appareils : c'est la solution la plus sûre pour une démonstration.
-    public void OuvrirScanWebcam()
-    {
-        if (!ScanServeurService.EstDemarre && !ScanServeurService.Demarrer())
-            return;
-
-        try
-        {
-            var url = $"https://localhost:{ScanServeurService.Port}/scan?t={ScanServeurService.Jeton}";
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-            MessageService.Info("Page de scan ouverte dans le navigateur. Si Chrome affiche un avertissement : Paramètres avancés, puis Continuer.");
-        }
-        catch (Exception ex)
-        {
-            MessageService.Erreur("Impossible d'ouvrir le navigateur : " + ex.Message);
-        }
-    }
+    // Ouvre la page de scan dans le navigateur de CET ordinateur (webcam du PC)
+    public void OuvrirScanWebcam() => BadgeScanService.OuvrirScanWebcam();
 
     // Démarre le serveur de scan (s'il ne l'est pas) et prépare le QR à scanner avec le téléphone
     public void PreparerTelephone()
