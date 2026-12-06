@@ -490,3 +490,11 @@ appsettings.json
 
 # Installateur Inno Setup (le .exe généré, à ne pas commiter)
 Installer/Output/
+
+# Semaine 2 : fichiers sensibles ou générés
+cluster.json
+*.cle
+*.cintre-licence
+*.cintre-setup
+*.sauv
+Sauvegardes/
