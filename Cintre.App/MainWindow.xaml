@@ -115,6 +115,8 @@
                                      helpers:Icone.Geometrie="{StaticResource IconEmployes}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Pointage" Tag="Pointage" Click="Menu_Click"
                                      helpers:Icone.Geometrie="{StaticResource IconPointage}"/>
+                        <RadioButton Style="{StaticResource ItemMenu}" Content="Notation" Tag="Notation" Click="Menu_Click"
+                                     helpers:Icone.Geometrie="{StaticResource IconNotation}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Paramètres" Tag="Parametres" Click="Menu_Click"
                                      helpers:Icone.Geometrie="{StaticResource IconParametres}"/>
                         <RadioButton x:Name="MenuPressings" Style="{StaticResource ItemMenu}" Content="Pressings"
