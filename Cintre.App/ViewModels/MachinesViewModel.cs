@@ -100,9 +100,6 @@ public class CarteMachine : ViewModelBase
 // Propriétaire : Valdez (S2-20)
 public class MachinesViewModel : ViewModelBase
 {
-    // Activée à l'étape S2-11 lorsque FailoverCoordinator et ReplicationService seront livrés
-    private const bool PromotionDisponible = false;
-
     private readonly DispatcherTimer _minuteur = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly SemaphoreSlim _verrouChargement = new(1, 1);
     private Dictionary<int, string>? _cachePressings;
@@ -111,6 +108,9 @@ public class MachinesViewModel : ViewModelBase
 
     // Fourni par la vue : fenêtre de choix de durée pour la mise en maintenance
     public Func<string, DateTime?>? ChoisirDureeMaintenance { get; set; }
+
+    // Fourni par la vue : fenêtre des scripts d'installation principale / secours
+    public Action<string?>? OuvrirScriptsSecours { get; set; }
 
     // Notifie la vue des cartes déplacées après un changement de priorité pour lancer l'animation
     public event Action<List<CarteMachine>>? CartesReordonnees;
@@ -145,13 +145,16 @@ public class MachinesViewModel : ViewModelBase
 
     public MachinesViewModel()
     {
-        // Les deux actions liées à S2-11 restent désactivées visuellement ; Promouvoir reste impossible hors ligne ou en maintenance
+        // Promotion manuelle réservée au SuperAdmin sur un poste en ligne, hors maintenance et pas déjà Principal
         PromouvoirCommand = new RelayCommand(
-            _ => ToastService.Info("Promotion d'une machine : à venir."),
-            p => PromotionDisponible && p is CarteMachine c && Session.EstSuperAdmin && c.EnLigne && !c.EnMaintenance);
-        AfficherScriptSecoursCommand = new RelayCommand(
-            _ => ToastService.Info("Aide installation : à venir."),
-            _ => false);
+            p => _ = PromouvoirAsync(p),
+            p => !_actionEnCours && Session.EstSuperAdmin && p is CarteMachine c
+                 && c.EnLigne && !c.EnMaintenance && c.RoleActuel != "Principale");
+        AfficherScriptSecoursCommand = new RelayCommand(_ =>
+        {
+            var adressePrincipale = Machines.FirstOrDefault(m => m.RoleActuel == "Principale")?.Adresse;
+            OuvrirScriptsSecours?.Invoke(adressePrincipale);
+        });
 
         MaintenanceCommand = new RelayCommand(
             p => _ = BasculerMaintenanceAsync(p),
@@ -442,5 +445,50 @@ public class MachinesViewModel : ViewModelBase
         }
 
         await ChargerDepuisBaseAsync(afficherSpinner: false, signalerErreur: true, attendreVerrou: true, animerReordonnancement: false);
+    }
+
+    private async Task PromouvoirAsync(object? param)
+    {
+        if (_actionEnCours || !Session.EstSuperAdmin || param is not CarteMachine carte)
+            return;
+        if (!carte.EnLigne || carte.EnMaintenance || carte.RoleActuel == "Principale")
+            return;
+
+        bool confirme = MessageService.Confirmer(
+            $"Promouvoir « {carte.Nom} » ({carte.Adresse}) comme machine principale du cluster ?\n\n" +
+            "L'ancienne machine principale devra être basculée en secours.",
+            "Promouvoir",
+            danger: true);
+        if (!confirme)
+            return;
+
+        // Bloque les autres actions sur la carte pendant l'exécution de la promotion
+        _actionEnCours = true;
+        CommandManager.InvalidateRequerySuggested();
+        bool reussi = false;
+        try
+        {
+            await Task.Run(() => FailoverCoordinator.PromouvoirManuellement(carte.Id));
+            reussi = true;
+        }
+        catch (NotImplementedException)
+        {
+            ToastService.Info("Promotion pas encore disponible (haute disponibilité en cours de livraison)");
+        }
+        catch (Exception ex)
+        {
+            ToastService.Erreur("Impossible de promouvoir cette machine : " + ex.Message);
+        }
+        finally
+        {
+            _actionEnCours = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        if (reussi)
+        {
+            ToastService.Succes($"Nouvel hôte : {carte.Nom}");
+            await ChargerDepuisBaseAsync(afficherSpinner: false, signalerErreur: true, attendreVerrou: true, animerReordonnancement: false);
+        }
     }
 }

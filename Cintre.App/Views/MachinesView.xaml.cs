@@ -17,6 +17,11 @@ public partial class MachinesView : UserControl
         DataContext = _vm;
 
         _vm.ChoisirDureeMaintenance = DemanderDureeMaintenance;
+        _vm.OuvrirScriptsSecours = adressePrincipale =>
+        {
+            var fenetre = new ScriptsSecoursWindow(adressePrincipale);
+            fenetre.ShowDialog();
+        };
         _vm.CartesReordonnees += cartes => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             foreach (var carte in cartes)
