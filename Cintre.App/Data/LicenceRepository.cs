@@ -56,4 +56,20 @@ public static class LicenceRepository
         tx.Commit();
         return id;
     }
+
+        internal sealed class LigneContact
+    {
+        public string Nom { get; set; } = "";
+        public string? Telephone { get; set; }
+    }
+
+    // Nom et téléphone du super administrateur (la table utilisateur n'est pas filtrée par pressing)
+    public static (string nom, string? telephone)? ObtenirSuperAdmin()
+    {
+        using var cx = DbConnectionFactory.Creer();
+        var ligne = cx.QueryFirstOrDefault<LigneContact>(
+            "SELECT nom, telephone FROM utilisateur WHERE role = 'SuperAdmin' AND actif ORDER BY id LIMIT 1");
+        return ligne == null ? null : (ligne.Nom, ligne.Telephone);
+    }
+
 }
