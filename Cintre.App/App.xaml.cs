@@ -28,6 +28,9 @@ public partial class App : Application
             return;
         }
 
+        // Déclare cette machine dans le registre du cluster et signale qu'elle est vivante (S2-19)
+        MachineRegistryService.Demarrer();
+
         // À partir d'ici, plus aucun accès sans utilisateur connecté
         Session.ConnexionObligatoire = true;
 
