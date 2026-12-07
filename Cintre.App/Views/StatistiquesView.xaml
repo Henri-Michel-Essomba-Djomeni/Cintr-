@@ -95,6 +95,20 @@
 
                 <Button Content="Actualiser" Style="{StaticResource BoutonPrimaire}" Margin="8,0,0,8"
                         VerticalAlignment="Top" Command="{Binding RafraichirCommand}"/>
+                                <Button Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,8" VerticalAlignment="Top"
+                        Click="Exporter_Click" ToolTip="Exporter en PDF ou Excel">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource IconDepot}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="2" StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="Exporter"/>
+                    </StackPanel>
+                </Button>
             </WrapPanel>
 
             <!-- ================= CHIFFRES DU JOUR ================= -->
