@@ -28,6 +28,9 @@ public partial class App : Application
             return;
         }
 
+        // Déclare cette machine dans le registre du cluster et signale qu'elle est vivante (S2-19)
+        MachineRegistryService.Demarrer();
+
         // À partir d'ici, plus aucun accès sans utilisateur connecté
         Session.ConnexionObligatoire = true;
 
@@ -44,6 +47,10 @@ public partial class App : Application
     private static bool EtablirConnexionBase()
     {
         var test = DbConnectionFactory.Tester(ConfigService.Obtenir());
+
+        // L'hôte habituel est peut-être tombé : on essaie les autres machines de la carte du cluster
+        if (!test.ok)
+            test = DbConnectionFactory.TesterCluster();
 
         if (!test.ok)
         {
