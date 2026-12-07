@@ -1,3 +1,4 @@
+using Cintre.App.Services;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,9 +13,6 @@ namespace Cintre.App.Controls;
 public class ListeClassement : StackPanel
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-    private static readonly Brush Encre = Figer("#0B3C49");
-    private static readonly Brush Discret = Figer("#4A6772");
-    private static readonly Brush Piste = Figer("#E8DDB8");
 
     public static readonly DependencyProperty DonneesProperty = DependencyProperty.Register(
         nameof(Donnees), typeof(IEnumerable<PointStat>), typeof(ListeClassement),
@@ -30,7 +28,7 @@ public class ListeClassement : StackPanel
 
     public static readonly DependencyProperty CouleurBarreProperty = DependencyProperty.Register(
         nameof(CouleurBarre), typeof(Brush), typeof(ListeClassement),
-        new PropertyMetadata(Figer("#0B4F60"), (d, _) => ((ListeClassement)d).Reconstruire()));
+        new PropertyMetadata(null, (d, _) => ((ListeClassement)d).Reconstruire()));
 
     public IEnumerable<PointStat>? Donnees
     {
@@ -50,15 +48,22 @@ public class ListeClassement : StackPanel
         set => SetValue(MessageVideProperty, value);
     }
 
-    public Brush CouleurBarre
+    // Couleur des barres ; par défaut, PrimaireBrush (palette de Colors.xaml)
+    public Brush? CouleurBarre
     {
-        get => (Brush)GetValue(CouleurBarreProperty);
+        get => (Brush?)GetValue(CouleurBarreProperty);
         set => SetValue(CouleurBarreProperty, value);
     }
 
     public ListeClassement()
     {
-        Loaded += (_, _) => Reconstruire();
+        Loaded += (_, _) =>
+        {
+            Reconstruire();
+            ThemeService.ThemeChange -= SurChangementTheme;
+            ThemeService.ThemeChange += SurChangementTheme;
+        };
+        Unloaded += (_, _) => ThemeService.ThemeChange -= SurChangementTheme;
     }
 
     private void Reconstruire()
@@ -67,7 +72,7 @@ public class ListeClassement : StackPanel
         var points = Donnees?.ToList() ?? new List<PointStat>();
         if (points.Count == 0)
         {
-            Children.Add(new TextBlock { Text = MessageVide, FontSize = 13, Foreground = Discret, TextWrapping = TextWrapping.Wrap });
+            Children.Add(new TextBlock { Text = MessageVide, FontSize = 13, Foreground = Pinceau("TexteDiscretBrush"), TextWrapping = TextWrapping.Wrap });
             return;
         }
 
@@ -96,7 +101,7 @@ public class ListeClassement : StackPanel
             Text = p.Libelle,
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = Encre,
+            Foreground = Pinceau("TexteBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(0, 0, 10, 0)
         };
@@ -105,7 +110,7 @@ public class ListeClassement : StackPanel
             Text = p.Valeur.ToString("N0", Fr) + Suffixe,
             FontSize = 13,
             FontWeight = FontWeights.Bold,
-            Foreground = Discret
+            Foreground = Pinceau("TexteDiscretBrush")
         };
         Grid.SetColumn(valeur, 1);
         haut.Children.Add(nom);
@@ -115,7 +120,7 @@ public class ListeClassement : StackPanel
 
         // La piste, et la barre qui se remplit de gauche à droite
         var piste = new Grid { Height = 8, Margin = new Thickness(0, 6, 0, 0) };
-        var fondPiste = new Border { Background = Piste, CornerRadius = new CornerRadius(4) };
+        var fondPiste = new Border { Background = Pinceau("SeparateurBrush"), CornerRadius = new CornerRadius(4) };
         piste.Children.Add(fondPiste);
 
         var remplissage = new Grid();
@@ -125,7 +130,7 @@ public class ListeClassement : StackPanel
         var echelle = new ScaleTransform(0, 1);
         var barre = new Border
         {
-            Background = CouleurBarre,
+            Background = CouleurBarre ?? Pinceau("PrimaireBrush"),
             CornerRadius = new CornerRadius(4),
             RenderTransformOrigin = new Point(0, 0.5),
             RenderTransform = echelle
@@ -145,10 +150,9 @@ public class ListeClassement : StackPanel
         return ligne;
     }
 
-    private static Brush Figer(string hex)
-    {
-        var pinceau = (SolidColorBrush)new BrushConverter().ConvertFrom(hex)!;
-        pinceau.Freeze();
-        return pinceau;
-    }
+    // Les couleurs viennent toujours de la palette (Colors.xaml) : aucune couleur écrite en dur
+    // Les couleurs sont lues dans la palette au moment du dessin : on redessine quand le thème change
+    private void SurChangementTheme(bool _) => Reconstruire();
+
+    private static Brush Pinceau(string cle) => (Brush)Application.Current.FindResource(cle);
 }

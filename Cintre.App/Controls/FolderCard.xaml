@@ -11,15 +11,15 @@
         </Grid.Effect>
 
         <!-- Onglet et dos du classeur -->
-        <Border Width="90" Height="20" CornerRadius="8,8,0,0" Background="{StaticResource PrimaireFonceBrush}"
+        <Border Width="90" Height="20" CornerRadius="8,8,0,0" Background="{DynamicResource PrimaireFonceBrush}"
                 HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,0,0,0"/>
-        <Border Margin="0,16,0,0" CornerRadius="0,12,12,12" Background="{StaticResource PrimaireFonceBrush}"/>
+        <Border Margin="0,16,0,0" CornerRadius="0,12,12,12" Background="{DynamicResource PrimaireFonceBrush}"/>
 
         <!-- Feuille avec le résumé du client, cachée derrière la couverture -->
-        <Border Margin="12,22,12,12" Background="White" CornerRadius="8" Padding="14,12">
+        <Border Margin="12,22,12,12" Background="{DynamicResource CarteBrush}" CornerRadius="8" Padding="14,12">
             <StackPanel>
                 <TextBlock Text="{Binding Nom, ElementName=racine}" FontSize="14" FontWeight="SemiBold"
-                           Foreground="{StaticResource TexteBrush}" TextTrimming="CharacterEllipsis"/>
+                           Foreground="{DynamicResource TexteBrush}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="{Binding Telephone, ElementName=racine}" Style="{StaticResource Legende}"
                            Margin="0,2,0,0"/>
                 <Grid Margin="0,10,0,0">
@@ -29,12 +29,12 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{Binding Points, ElementName=racine}" FontSize="18" FontWeight="SemiBold"
-                                   Foreground="{StaticResource PrimaireBrush}"/>
+                                   Foreground="{DynamicResource PrimaireBrush}"/>
                         <TextBlock Text="points" Style="{StaticResource Legende}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{Binding NbCommandes, ElementName=racine}" FontSize="18" FontWeight="SemiBold"
-                                   Foreground="{StaticResource PrimaireBrush}"/>
+                                   Foreground="{DynamicResource PrimaireBrush}"/>
                         <TextBlock Text="commandes" Style="{StaticResource Legende}"/>
                     </StackPanel>
                 </Grid>
@@ -43,7 +43,7 @@
 
         <!-- Couverture : se rabat vers le bas au survol -->
         <Border x:Name="Couverture" Margin="0,40,0,0" CornerRadius="12"
-                Background="{StaticResource PrimaireBrush}" RenderTransformOrigin="0.5,1">
+                Background="{DynamicResource PrimaireBrush}" RenderTransformOrigin="0.5,1">
             <Border.RenderTransform>
                 <ScaleTransform x:Name="EchelleCouverture" ScaleX="1" ScaleY="1"/>
             </Border.RenderTransform>

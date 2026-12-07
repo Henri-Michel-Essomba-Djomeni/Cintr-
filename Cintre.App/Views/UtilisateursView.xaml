@@ -1,7 +1,8 @@
 ﻿<UserControl x:Class="Cintre.App.Views.UtilisateursView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:Cintre.App.Controls">
+             xmlns:controls="clr-namespace:Cintre.App.Controls"
+             Loaded="Vue_Loaded">
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolVis"/>
@@ -38,17 +39,19 @@
 						<DataGrid.Columns>
 							<DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="2*"/>
 							<DataGridTextColumn Header="Login" Binding="{Binding Login}" Width="2*"/>
-							<DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="*"/>
+							<DataGridTextColumn x:Name="ColonnePressing" Header="Pressing"
+                                                Binding="{Binding PressingNom, TargetNullValue='—'}" Width="1.5*"/>
+							<DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="1.3*"/>
 							<DataGridTemplateColumn Header="Statut" Width="*">
 								<DataGridTemplateColumn.CellTemplate>
 									<DataTemplate>
 										<Border VerticalAlignment="Center">
 											<Border.Style>
 												<Style TargetType="Border" BasedOn="{StaticResource Badge}">
-													<Setter Property="Background" Value="{StaticResource DangerBrush}"/>
+													<Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
 													<Style.Triggers>
 														<DataTrigger Binding="{Binding Actif}" Value="True">
-															<Setter Property="Background" Value="{StaticResource SuccesBrush}"/>
+															<Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
 														</DataTrigger>
 													</Style.Triggers>
 												</Style>
@@ -97,6 +100,13 @@
 						<TextBlock Text="Rôle" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
 						<ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" MinHeight="40"/>
 
+						<StackPanel Visibility="{Binding AfficherChoixPressing, Converter={StaticResource BoolVis}}">
+							<TextBlock Text="Pressing" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+							<ComboBox ItemsSource="{Binding Pressings}" SelectedItem="{Binding PressingChoisi}"
+                                      DisplayMemberPath="Nom" MinHeight="40"
+                                      IsEnabled="{Binding PressingModifiable}"/>
+						</StackPanel>
+
 						<TextBlock Text="Mot de passe (nouveau compte ou réinitialisation)"
                                    Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
 						<PasswordBox x:Name="MdpForm" Style="{StaticResource ChampMotDePasse}"/>
@@ -105,12 +115,15 @@
 							<Button Content="Nouveau" Style="{StaticResource BoutonSecondaire}"
                                     Command="{Binding NouveauCommand}"/>
 							<Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}"
-                                    Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"/>
+                                    Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"
+                                    IsEnabled="{Binding PeutEditer}"/>
 						</StackPanel>
 						<Button Content="{Binding TexteBasculer}" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"/>
+                                Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"
+                                IsEnabled="{Binding PeutEditer}"/>
 						<Button Content="Réinitialiser le mot de passe" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"/>
+                                Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"
+                                IsEnabled="{Binding PeutEditer}"/>
 					</StackPanel>
 				</Border>
 

@@ -10,9 +10,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        AppliquerDroits();
         MettreAJourContexte();
+
+        BadgeScanService.Demarrer();
+        MettreAJourBoutonTheme(ThemeService.EstSombre);
+        ThemeService.ThemeChange += MettreAJourBoutonTheme;
+
         Session.ContexteChange += OnContexteChange;
-        Closed += (_, _) => Session.ContexteChange -= OnContexteChange;
+        NavigationService.EcranChange += SynchroniserMenu;
+        Closed += (_, _) =>
+        {
+            BadgeScanService.Arreter();
+            ThemeService.ThemeChange -= MettreAJourBoutonTheme;
+            Session.ContexteChange -= OnContexteChange;
+            NavigationService.EcranChange -= SynchroniserMenu;
+
+            // S2-36 : on arrête le suivi d'inactivité quand la fenêtre se ferme
+            InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
+            InactiviteService.Arreter();
+        };
 
         var nom = Session.UtilisateurCourant?.Nom;
         TxtUtilisateur.Text = nom ?? "Non connecté";
@@ -20,8 +37,12 @@ public partial class MainWindow : Window
 
         NavigationService.Initialiser(ZoneContenu);
         ToastService.Initialiser(ZoneToasts);
-        NavigationService.EcranChange += SynchroniserMenu;
         NavigationService.Naviguer("Dashboard");
+
+        // S2-36 : déconnexion après inactivité. TEST : 2 minutes. Remettre 15 avant le commit final.
+        InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
+        InactiviteService.DeconnexionDemandee += DeconnecterParInactivite;
+        InactiviteService.Demarrer(15);
     }
 
     private void Menu_Click(object sender, RoutedEventArgs e)
@@ -30,10 +51,25 @@ public partial class MainWindow : Window
             NavigationService.Naviguer(ecran);
     }
 
+    private void Theme_Click(object sender, RoutedEventArgs e) => ThemeService.Basculer();
+
+    // En sombre on propose le soleil (retour au clair), en clair on propose la lune
+    private void MettreAJourBoutonTheme(bool sombre)
+    {
+        IconeTheme.Data = (System.Windows.Media.Geometry)FindResource(sombre ? "IconSoleil" : "IconLune");
+        TxtTheme.Text = sombre ? "Mode clair" : "Mode sombre";
+    }
+
     private void Deconnexion_Click(object sender, RoutedEventArgs e)
     {
-        // Branché sur AuthService.Deconnecter par Belvian (T11/T12)
-        MessageService.Info("La déconnexion sera active avec l'authentification.");
+        Cintre.App.App.Deconnecter();
+    }
+
+    // S2-36 : même déconnexion que le bouton, déclenchée par l'inactivité
+    private void DeconnecterParInactivite()
+    {
+        InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
+        Cintre.App.App.Deconnecter();
     }
 
     private void SynchroniserMenu(string ecran)
@@ -42,13 +78,43 @@ public partial class MainWindow : Window
             bouton.IsChecked = (string?)bouton.Tag == ecran;
     }
 
+    // Masque les entrées du menu que le rôle n'a pas le droit d'ouvrir
+    private void AppliquerDroits()
+    {
+        // Un titre de groupe disparaît si aucune entrée n'est visible dessous
+        TextBlock? titre = null;
+        bool groupeAUneEntree = false;
+
+        void FermerGroupe()     
+        {
+            if (titre != null)
+                titre.Visibility = groupeAUneEntree ? Visibility.Visible : Visibility.Collapsed;
+}
+
+        foreach (var element in PanneauMenu.Children)
+        {
+            if (element is TextBlock { Tag: "TitreMenu" } nouveauTitre)
+            {
+                FermerGroupe();
+                titre = nouveauTitre;
+                groupeAUneEntree = false;
+            }
+            else if (element is RadioButton { Tag: string ecran } bouton)
+            {
+                bool visible = AuthService.PeutAcceder(ecran);
+                bouton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible) groupeAUneEntree = true;
+            }
+        }
+        FermerGroupe();
+    }
+
     private void MettreAJourContexte()
     {
         TxtPressing.Text = Session.LibelleContexte;
-        MenuPressings.Visibility = Session.EstSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // Changement de pressing (choix du SuperAdmin, connexion, déconnexion)
+    // Changement de pressing (choix du SuperAdmin)
     private void OnContexteChange()
     {
         MettreAJourContexte();

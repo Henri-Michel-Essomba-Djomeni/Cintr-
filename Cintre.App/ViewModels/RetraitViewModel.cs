@@ -26,8 +26,14 @@ public class RetraitViewModel : ViewModelBase
     private Commande? _commande;
     private ModePaiement _mode = ModePaiement.Especes;
 
+    // Vrai pendant une recherche ou un retrait : les scans reçus alors sont ignorés (T35)
+    private bool _occupe;
+
     // Déclenché quand le linge a été remis : la vue joue l'animation de succès
     public event Action? RetraitReussi;
+
+    // Demande à la vue de remettre le curseur dans le champ ticket, prêt pour le scan suivant (T35)
+    public event Action? FocusTicketDemande;
 
     public ObservableCollection<LigneAffichage> Lignes { get; } = new();
     public ObservableCollection<LigneAffichage> Paiements { get; } = new();
@@ -167,7 +173,20 @@ public class RetraitViewModel : ViewModelBase
 
     // ===== Actions =====
 
+    // Une recherche à la fois : un scan reçu pendant le traitement est ignoré (T35)
     private void Rechercher()
+    {
+        if (_occupe) return;
+        _occupe = true;
+        try { RechercherInterne(); }
+        finally
+        {
+            _occupe = false;
+            FocusTicketDemande?.Invoke();
+        }
+    }
+
+    private void RechercherInterne()
     {
         MessageErreur = "";
         MessageSucces = "";
@@ -186,6 +205,8 @@ public class RetraitViewModel : ViewModelBase
             if (c == null)
             {
                 Effacer();
+                // Le champ est vidé : le scan suivant repart d'une page blanche
+                TicketSaisi = "";
                 MessageErreur = $"Aucune commande trouvée pour le ticket {ticket}.";
                 return;
             }
@@ -271,7 +292,20 @@ public class RetraitViewModel : ViewModelBase
         }
     }
 
+    // Un retrait à la fois : impossible d'en déclencher deux en même temps (T35)
     private void Remettre()
+    {
+        if (_occupe) return;
+        _occupe = true;
+        try { RemettreInterne(); }
+        finally
+        {
+            _occupe = false;
+            FocusTicketDemande?.Invoke();
+        }
+    }
+
+    private void RemettreInterne()
     {
         MessageErreur = "";
         MessageSucces = "";
@@ -303,7 +337,12 @@ public class RetraitViewModel : ViewModelBase
             MessageErreur = "Le retrait est fait, mais l'affichage n'a pas pu être actualisé : " + ex.Message;
         }
 
+        // Message « Retrait » automatique (selon les modèles de messages)
+        NotificationService.DeclencherAutomatique(EvenementNotification.Retrait, _commande.Id);
+        
         MessageSucces = message;
+        // Le champ est vidé : le prochain ticket peut être scanné tout de suite
+        TicketSaisi = "";
         RetraitReussi?.Invoke();
     }
 

@@ -38,7 +38,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="cadre" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="cadre" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -88,7 +88,8 @@
                     </Grid>
                     <Button Grid.Column="1" Content="+ Nouveau" Margin="12,0,0,0"
                             Style="{StaticResource BoutonPrimaire}"
-                            Command="{Binding NouveauCommand}"/>
+                            Command="{Binding NouveauCommand}"
+                            ToolTip="{Binding InfobulleEcriture}" ToolTipService.ShowOnDisabled="True"/>
                 </Grid>
 
                 <ListBox Grid.Row="1" ItemsSource="{Binding Clients}"
@@ -103,9 +104,26 @@
                     </ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <controls:FolderCard Nom="{Binding Nom}" Telephone="{Binding Telephone}"
-                                                 Points="{Binding PointsFidelite}"
-                                                 NbCommandes="{Binding NbCommandes}"/>
+                            <Grid>
+                                <controls:FolderCard Nom="{Binding Nom}" Telephone="{Binding Telephone}"
+                                                     Points="{Binding PointsFidelite}"
+                                                     NbCommandes="{Binding NbCommandes}"/>
+                                <!-- Mode Tous : le nom du pressing du client -->
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
+                                        Background="{DynamicResource CarteBrush}">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource Badge}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PressingNom}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding PressingNom}" Style="{StaticResource BadgeTexte}"
+                                               Foreground="{DynamicResource PrimaireFonceBrush}"/>
+                                </Border>
+                            </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -121,6 +139,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding TitreFiche}" Style="{StaticResource TitreCarte}"
                                    TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding PressingFiche}" Style="{StaticResource LegendeAuto}" Margin="0,4,0,0"/>
 
                         <TabControl Margin="0,12,0,0">
 
@@ -129,37 +148,41 @@
                                 <StackPanel>
                                     <TextBlock Text="Nom *" Style="{StaticResource Legende}"/>
                                     <TextBox Style="{StaticResource ChampTexte}" Margin="0,4,0,0"
-                                             Text="{Binding Nom, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding Nom, UpdateSourceTrigger=PropertyChanged}"
+                                             IsReadOnly="{Binding LectureSeule}"/>
                                     <TextBlock Text="{Binding ErreurNom}" Style="{StaticResource ErreurChamp}"/>
 
                                     <TextBlock Text="Téléphone *" Style="{StaticResource Legende}" Margin="0,14,0,0"/>
                                     <TextBox Style="{StaticResource ChampTexte}" Margin="0,4,0,0"
-                                             Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}"
+                                             IsReadOnly="{Binding LectureSeule}"/>
                                     <TextBlock Text="{Binding ErreurTelephone}" Style="{StaticResource ErreurChamp}"/>
 
                                     <TextBlock Text="E-mail" Style="{StaticResource Legende}" Margin="0,14,0,0"/>
                                     <TextBox Style="{StaticResource ChampTexte}" Margin="0,4,0,0"
-                                             Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"
+                                             IsReadOnly="{Binding LectureSeule}"/>
 
                                     <TextBlock Text="Adresse" Style="{StaticResource Legende}" Margin="0,14,0,0"/>
                                     <TextBox Style="{StaticResource ChampTexte}" Margin="0,4,0,0"
-                                             Text="{Binding Adresse, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding Adresse, UpdateSourceTrigger=PropertyChanged}"
+                                             IsReadOnly="{Binding LectureSeule}"/>
 
                                     <!-- Fidélité -->
-                                    <Border Background="{StaticResource SurvolBrush}" CornerRadius="10"
+                                    <Border Background="{DynamicResource SurvolBrush}" CornerRadius="10"
                                             Padding="16" Margin="0,20,0,0">
                                         <StackPanel>
                                             <TextBlock Text="Points de fidélité" Style="{StaticResource Legende}"/>
                                             <TextBlock Text="{Binding Points}" FontSize="28" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource PrimaireBrush}"/>
+                                                       Foreground="{DynamicResource PrimaireBrush}"/>
                                             <TextBlock Text="{Binding TexteFidelite}" TextWrapping="Wrap"
                                                        Margin="0,4,0,0" FontSize="13">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding EstEligible}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource SuccesBrush}"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource SuccesBrush}"/>
                                                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -171,9 +194,11 @@
 
                                     <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
                                         <Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}"
-                                                Command="{Binding EnregistrerCommand}"/>
+                                                Command="{Binding EnregistrerCommand}"
+                                                ToolTip="{Binding InfobulleEcriture}" ToolTipService.ShowOnDisabled="True"/>
                                         <Button Content="Supprimer" Style="{StaticResource BoutonDanger}"
                                                 Margin="12,0,0,0" Command="{Binding SupprimerCommand}"
+                                                ToolTip="{Binding InfobulleEcriture}" ToolTipService.ShowOnDisabled="True"
                                                 Visibility="{Binding PeutSupprimer, Converter={StaticResource BoolVis}}"/>
                                     </StackPanel>
                                 </StackPanel>
@@ -200,19 +225,19 @@
                                                         <Border>
                                                             <Border.Style>
                                                                 <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                                    <Setter Property="Background" Value="{StaticResource StatutRecuBrush}"/>
+                                                                    <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="EnTraitement">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutTraitementBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutTraitementBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Pret">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutPretBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutPretBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Retire">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutRetireBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Statut}" Value="Annule">
-                                                                            <Setter Property="Background" Value="{StaticResource StatutAnnuleBrush}"/>
+                                                                            <Setter Property="Background" Value="{DynamicResource StatutAnnuleBrush}"/>
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>

@@ -8,10 +8,10 @@
         </Grid.RowDefinitions>
 
         <!-- Le tapis, et la partie déjà parcourue -->
-        <Border Height="6" CornerRadius="3" Background="{StaticResource SeparateurBrush}"
+        <Border Height="6" CornerRadius="3" Background="{DynamicResource SeparateurBrush}"
                 VerticalAlignment="Bottom" Margin="0,0,0,2"/>
         <Border x:Name="Progression" Width="0" Height="6" CornerRadius="3"
-                Background="{StaticResource StatutRecuBrush}"
+                Background="{DynamicResource StatutRecuBrush}"
                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
 
         <!-- Les 4 étapes -->
@@ -25,7 +25,7 @@
         <!-- Le vêtement qui glisse sur le tapis -->
         <Canvas IsHitTestVisible="False">
             <Border x:Name="Vetement" Canvas.Top="0" Width="34" Height="34" CornerRadius="17"
-                    Background="{StaticResource StatutRecuBrush}">
+                    Background="{DynamicResource StatutRecuBrush}">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.25" Color="#000000"/>
                 </Border.Effect>

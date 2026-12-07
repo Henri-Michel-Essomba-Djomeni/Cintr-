@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Cintre.App.Data;
 using Cintre.App.Helpers;
 using Cintre.App.Models;
@@ -14,6 +15,7 @@ public class ClientCarte
     public string Telephone { get; set; } = "";
     public int PointsFidelite { get; set; }
     public int NbCommandes { get; set; }
+    public string? PressingNom { get; set; }   // rempli seulement en mode Tous
 }
 
 // Propriétaire : Raïssa
@@ -27,6 +29,7 @@ public class ClientsViewModel : ViewModelBase
     private string _titreFiche = "Nouveau client";
     private int _points;
     private string _messageHistorique = "";
+    private string _pressingFiche = "";
 
     public ObservableCollection<ClientCarte> Clients { get; } = new();
     public ObservableCollection<Commande> Historique { get; } = new();
@@ -37,12 +40,31 @@ public class ClientsViewModel : ViewModelBase
 
     public ClientsViewModel()
     {
-        NouveauCommand = new RelayCommand(_ => NouveauClient());
-        EnregistrerCommand = new RelayCommand(_ => Enregistrer());
-        SupprimerCommand = new RelayCommand(_ => Supprimer(), _ => !EstNouveau);
+        // En mode Tous (SuperAdmin sans pressing choisi), on consulte seulement
+        NouveauCommand = new RelayCommand(_ => NouveauClient(), _ => Session.PeutEcrire);
+        EnregistrerCommand = new RelayCommand(_ => Enregistrer(), _ => Session.PeutEcrire);
+        SupprimerCommand = new RelayCommand(_ => Supprimer(), _ => !EstNouveau && Session.PeutEcrire);
 
         Charger();
         NouveauClient();
+    }
+
+    // ---------- Pressing ----------
+    // Vrai pour un SuperAdmin qui n'a choisi aucun pressing : il voit tous les clients, sans pouvoir écrire
+    public bool ModeTous => Session.EstSuperAdmin && Session.PressingCourantId is null;
+    public bool LectureSeule => !Session.PeutEcrire;
+    public string? InfobulleEcriture => Session.PeutEcrire ? null : "Choisis d'abord un pressing";
+    public string PressingFiche { get => _pressingFiche; private set => SetProperty(ref _pressingFiche, value); }
+
+    // Appelée par l'écran à chaque Session.ContexteChange : le client ouvert appartenait à l'ancien pressing
+    public void Recharger()
+    {
+        NouveauClient();
+        Charger();
+        OnPropertyChanged(nameof(ModeTous));
+        OnPropertyChanged(nameof(LectureSeule));
+        OnPropertyChanged(nameof(InfobulleEcriture));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     // ---------- Recherche et liste ----------
@@ -134,7 +156,8 @@ public class ClientsViewModel : ViewModelBase
                     Nom = c.Nom,
                     Telephone = c.Telephone,
                     PointsFidelite = c.PointsFidelite,
-                    NbCommandes = nb.TryGetValue(c.Id, out var n) ? n : 0
+                    NbCommandes = nb.TryGetValue(c.Id, out var n) ? n : 0,
+                    PressingNom = ModeTous ? c.PressingNom : null
                 });
             }
         }
@@ -163,6 +186,7 @@ public class ClientsViewModel : ViewModelBase
         ErreurTelephone = "";
         _points = 0;
         TitreFiche = "Nouveau client";
+        PressingFiche = "";
 
         Historique.Clear();
         MessageHistorique = "Enregistrez le client pour voir son historique.";
@@ -200,6 +224,7 @@ public class ClientsViewModel : ViewModelBase
         ErreurTelephone = "";
         _points = c.PointsFidelite;
         TitreFiche = c.Nom;
+        PressingFiche = ModeTous && !string.IsNullOrEmpty(c.PressingNom) ? "Pressing : " + c.PressingNom : "";
 
         ChargerHistorique(c.Id);
         MajEtat();
@@ -228,6 +253,12 @@ public class ClientsViewModel : ViewModelBase
 
     private void Enregistrer()
     {
+        if (!Session.PeutEcrire)
+        {
+            MessageService.Info("Choisis d'abord un pressing");
+            return;
+        }
+
         ErreurNom = string.IsNullOrWhiteSpace(Nom) ? "Le nom est obligatoire." : "";
         ErreurTelephone = string.IsNullOrWhiteSpace(Telephone) ? "Le téléphone est obligatoire." : "";
         if (ErreurNom != "" || ErreurTelephone != "")

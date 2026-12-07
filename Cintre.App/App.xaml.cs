@@ -1,6 +1,7 @@
 using System.Windows;
 using Cintre.App.Services;
 using Cintre.App.Views;
+using Cintre.App.Models;
 
 namespace Cintre.App;
 
@@ -10,7 +11,15 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // Pendant le démarrage, fermer la fenêtre de connexion ne doit pas arrêter l'application
+        // Toute erreur non gérée est écrite dans %AppData%\Cintre\erreur.log
+        DispatcherUnhandledException += (_, args) => Journal.Ecrire("Erreur interface", args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Journal.Ecrire("Erreur fatale", args.ExceptionObject as Exception ?? new Exception(args.ExceptionObject?.ToString()));
+
+        // Thème choisi la dernière fois (clair, sombre ou celui de Windows), avant d'ouvrir une fenêtre
+        ThemeService.Demarrer();
+
+        // Pendant le démarrage, fermer une fenêtre ne doit pas arrêter l'application
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         if (!EtablirConnexionBase())
@@ -19,11 +28,16 @@ public partial class App : Application
             return;
         }
 
-        // Plus tard (T12), c'est ici qu'on ouvrira LoginWindow avant la fenêtre principale
-        var fenetre = new MainWindow();
-        MainWindow = fenetre;
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
-        fenetre.Show();
+        // À partir d'ici, plus aucun accès sans utilisateur connecté
+        Session.ConnexionObligatoire = true;
+
+        if (!SeConnecter())
+        {
+            Shutdown();
+            return;
+        }
+
+        OuvrirFenetrePrincipale();
     }
 
     // Teste la base ; si elle ne répond pas, ouvre l'écran de configuration du serveur.
@@ -48,5 +62,65 @@ public partial class App : Application
             MessageService.Erreur("Impossible d'initialiser la base :\n" + ex.Message);
             return false;
         }
+    }
+
+    // Affiche la connexion ; vrai si l'utilisateur s'est connecté
+    private static bool SeConnecter()
+    {
+        var connexion = new LoginWindow();
+        return connexion.ShowDialog() == true;
+    }
+
+        private static void OuvrirFenetrePrincipale()
+    {
+        // Contrôle de licence à l'ouverture de la fenêtre principale, jamais pendant le travail
+        if (!LicenceAutorisee())
+        {
+            // Bloqué : retour à la connexion (le super administrateur pourra se connecter pour activer)
+            AuthService.Deconnecter();
+            if (SeConnecter())
+                OuvrirFenetrePrincipale();
+            else
+                Current.Shutdown();
+            return;
+        }
+
+        var fenetre = new MainWindow();
+        Current.MainWindow = fenetre;
+        Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        fenetre.Show();
+    }
+
+    // Vrai si l'application peut s'ouvrir pour l'utilisateur connecté
+    private static bool LicenceAutorisee()
+    {
+        if (LicenceGuard.Controler() != ResultatGarde.Bloque)
+            return true;
+
+        // Sans rôle connu, on traite comme un employé : il ne voit jamais l'écran d'activation
+        var role = Session.UtilisateurCourant?.Role ?? RoleUtilisateur.Caissier;
+
+        if (role == RoleUtilisateur.SuperAdmin)
+        {
+            new ActivationWindow().ShowDialog();
+            return LicenceGuard.Controler() != ResultatGarde.Bloque;   // débloqué sans redémarrer
+        }
+
+        new BlocageWindow(role).ShowDialog();
+        return false;
+    }
+
+    // Bouton Déconnexion : on ferme la fenêtre, on rouvre la connexion, et une connexion réussie
+    // reconstruit la fenêtre (le menu se recalcule pour le rôle du nouvel utilisateur)
+    public static void Deconnecter()
+    {
+        Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        Current.MainWindow?.Close();
+        AuthService.Deconnecter();
+
+        if (SeConnecter())
+            OuvrirFenetrePrincipale();
+        else
+            Current.Shutdown();
     }
 }

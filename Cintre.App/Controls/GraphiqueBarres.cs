@@ -1,3 +1,4 @@
+using Cintre.App.Services;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,9 +15,6 @@ namespace Cintre.App.Controls;
 public class GraphiqueBarres : Grid
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-    private static readonly Brush Encre = Figer("#0B3C49");
-    private static readonly Brush Discret = Figer("#4A6772");
-
     public static readonly DependencyProperty DonneesProperty = DependencyProperty.Register(
         nameof(Donnees), typeof(IEnumerable<PointStat>), typeof(GraphiqueBarres),
         new PropertyMetadata(null, (d, _) => ((GraphiqueBarres)d).Reconstruire()));
@@ -27,7 +25,7 @@ public class GraphiqueBarres : Grid
 
     public static readonly DependencyProperty CouleurBarreProperty = DependencyProperty.Register(
         nameof(CouleurBarre), typeof(Brush), typeof(GraphiqueBarres),
-        new PropertyMetadata(Figer("#0B4F60"), (d, _) => ((GraphiqueBarres)d).Reconstruire()));
+        new PropertyMetadata(null, (d, _) => ((GraphiqueBarres)d).Reconstruire()));
 
     public IEnumerable<PointStat>? Donnees
     {
@@ -41,16 +39,23 @@ public class GraphiqueBarres : Grid
         set => SetValue(MessageVideProperty, value);
     }
 
-    public Brush CouleurBarre
+    // Couleur des barres ; par défaut, PrimaireBrush (palette de Colors.xaml)
+    public Brush? CouleurBarre
     {
-        get => (Brush)GetValue(CouleurBarreProperty);
+        get => (Brush?)GetValue(CouleurBarreProperty);
         set => SetValue(CouleurBarreProperty, value);
     }
 
     public GraphiqueBarres()
     {
         // À chaque affichage de l'écran, les barres repoussent depuis le bas
-        Loaded += (_, _) => Reconstruire();
+        Loaded += (_, _) =>
+        {
+            Reconstruire();
+            ThemeService.ThemeChange -= SurChangementTheme;
+            ThemeService.ThemeChange += SurChangementTheme;
+        };
+        Unloaded += (_, _) => ThemeService.ThemeChange -= SurChangementTheme;
     }
 
     private void Reconstruire()
@@ -66,7 +71,7 @@ public class GraphiqueBarres : Grid
             {
                 Text = MessageVide,
                 FontSize = 14,
-                Foreground = Discret,
+                Foreground = Pinceau("TexteDiscretBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -98,7 +103,7 @@ public class GraphiqueBarres : Grid
                 Text = p.Valeur.ToString("N0", Fr),
                 FontSize = 11,
                 FontWeight = FontWeights.Bold,
-                Foreground = Encre,
+                Foreground = Pinceau("TexteBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 4)
             };
@@ -110,7 +115,7 @@ public class GraphiqueBarres : Grid
         var echelle = new ScaleTransform(1, 0);
         var barre = new Rectangle
         {
-            Fill = CouleurBarre,
+            Fill = CouleurBarre ?? Pinceau("PrimaireBrush"),
             RadiusX = 6,
             RadiusY = 6,
             RenderTransformOrigin = new Point(0.5, 1),
@@ -136,7 +141,7 @@ public class GraphiqueBarres : Grid
             {
                 Text = libelle,
                 FontSize = total <= 10 ? 12 : 10,
-                Foreground = Discret,
+                Foreground = Pinceau("TexteDiscretBrush"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 6, 0, 0)
             };
@@ -147,10 +152,9 @@ public class GraphiqueBarres : Grid
         return cellule;
     }
 
-    private static Brush Figer(string hex)
-    {
-        var pinceau = (SolidColorBrush)new BrushConverter().ConvertFrom(hex)!;
-        pinceau.Freeze();
-        return pinceau;
-    }
+    // Les couleurs viennent toujours de la palette (Colors.xaml) : aucune couleur écrite en dur
+    // Les couleurs sont lues dans la palette au moment du dessin : on redessine quand le thème change
+    private void SurChangementTheme(bool _) => Reconstruire();
+
+    private static Brush Pinceau(string cle) => (Brush)Application.Current.FindResource(cle);
 }

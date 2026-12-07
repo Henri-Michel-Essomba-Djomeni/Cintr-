@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cintré · Scan</title>
+    <style>
+        /* Palette : pétrole foncé + accent orange — cohérente avec l'identité Cintré */
+        :root {
+            --fond: #095A62;
+            --fond-clair: #0E7C86;
+            --accent: #FF9F1C;
+            --succes: #2ECC71;
+            --erreur: #E74C3C;
+            --texte: #FFFFFF;
+            --texte-discret: rgba(255, 255, 255, 0.7);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--fond);
+            color: var(--texte);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Barre du haut : titre + état de connexion */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--fond-clair);
+            flex-shrink: 0;
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        #etat {
+            font-size: 13px;
+            color: var(--texte-discret);
+        }
+
+        #etat.connecte { color: var(--succes); }
+
+        /* Zone vidéo : remplit tout l'espace restant */
+        .zone-camera {
+            flex: 1;
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Cadre de visée au centre : aide à positionner le QR */
+        .cadre-visee {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 220px;
+            height: 220px;
+            border: 3px solid var(--accent);
+            border-radius: 16px;
+            pointer-events: none;
+        }
+
+        /* Coins du cadre de visée (détail visuel) */
+        .cadre-visee::before,
+        .cadre-visee::after {
+            content: '';
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            border-color: var(--accent);
+            border-style: solid;
+        }
+        .cadre-visee::before {
+            top: -3px; left: -3px;
+            border-width: 4px 0 0 4px;
+            border-radius: 16px 0 0 0;
+        }
+        .cadre-visee::after {
+            bottom: -3px; right: -3px;
+            border-width: 0 4px 4px 0;
+            border-radius: 0 0 16px 0;
+        }
+
+        /* Canvas masqué pour la décode jsQR */
+        #canvas { display: none; }
+
+        /* Bannière de résultat : glisse depuis le bas */
+        .banniere {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .banniere.visible { transform: translateY(0); }
+        .banniere.succes { background: var(--succes); color: #fff; }
+        .banniere.erreur { background: var(--erreur); color: #fff; }
+
+        /* Zone de repli quand la caméra est refusée */
+        .repli {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            text-align: center;
+            gap: 24px;
+        }
+
+        .repli p {
+            font-size: 15px;
+            color: var(--texte-discret);
+            line-height: 1.5;
+        }
+
+        .repli label {
+            display: inline-block;
+            padding: 14px 32px;
+            background: var(--accent);
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .repli input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Cintré · Scan <small>(v2 badges)</small></h1>
+        <span id="etat">Connexion…</span>
+    </header>
+
+    <!-- Mode caméra -->
+    <div class="zone-camera" id="zoneCamera">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="cadre-visee"></div>
+        <canvas id="canvas"></canvas>
+        <div class="banniere" id="banniere"></div>
+    </div>
+
+    <!-- Mode repli : la caméra a été refusée -->
+    <div class="repli" id="zoneRepli">
+        <p>📷 La caméra n'est pas disponible.<br>
+           Vous pouvez prendre une photo du QR code à la place.</p>
+        <label for="inputPhoto">Prendre une photo</label>
+        <input type="file" id="inputPhoto" accept="image/*" capture="environment">
+    </div>
+
+    <script src="/jsqr.js"></script>
+    <script>
+        'use strict';
+
+        // --- Configuration ---
+        const INTERVALLE_SCAN_MS = 250;
+        const LARGEUR_CANVAS_MAX = 640;
+        const DELAI_DOUBLON_MS = 3000;
+        const DUREE_BANNIERE_MS = 2000;
+
+        // Jeton passé en paramètre d'URL
+        const params = new URLSearchParams(window.location.search);
+        const jeton = params.get('t') || '';
+
+        // État anti-doublon côté client
+        let dernierTicket = '';
+        let dernierTicketDate = 0;
+
+        // Éléments du DOM
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const banniere = document.getElementById('banniere');
+        const etat = document.getElementById('etat');
+        const zoneCamera = document.getElementById('zoneCamera');
+        const zoneRepli = document.getElementById('zoneRepli');
+        const inputPhoto = document.getElementById('inputPhoto');
+
+        let timerBanniere = null;
+
+        // --- Démarrage ---
+        signalerConnexion();
+        demarrerCamera();
+
+        // --- Signaler au serveur que le téléphone est connecté ---
+        async function signalerConnexion() {
+            try {
+                const r = await fetch('/api/etat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jeton })
+                });
+                if (r.ok) {
+                    etat.textContent = 'Connecté';
+                    etat.classList.add('connecte');
+                } else {
+                    etat.textContent = 'Jeton invalide';
+                }
+            } catch {
+                etat.textContent = 'Hors ligne';
+            }
+        }
+
+        // --- Caméra arrière ---
+        async function demarrerCamera() {
+            try {
+                const flux = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                video.srcObject = flux;
+                video.addEventListener('loadedmetadata', () => {
+                    setInterval(scannerImage, INTERVALLE_SCAN_MS);
+                });
+            } catch {
+                // Caméra refusée ou indisponible : mode repli
+                activerRepli();
+            }
+        }
+
+        // --- Scan continu depuis le flux vidéo ---
+        function scannerImage() {
+            if (video.readyState < video.HAVE_ENOUGH_DATA) return;
+
+            // Redimensionner le canvas (640 px max) pour garder des performances fluides
+            const ratio = video.videoWidth / video.videoHeight;
+            canvas.width = Math.min(video.videoWidth, LARGEUR_CANVAS_MAX);
+            canvas.height = Math.round(canvas.width / ratio);
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const donnees = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const qr = jsQR(donnees.data, canvas.width, canvas.height);
+
+            if (qr && qr.data) {
+                traiterTicket(qr.data);
+            }
+        }
+
+        // --- Envoi d'un code scanné : ticket de pressing ou badge employé ---
+        async function traiterTicket(contenu) {
+            const brut = contenu.trim();
+            // Un badge commence par CINTRE:B: ; tout le reste est traité comme un ticket (comportement d'origine)
+            const estBadge = brut.toUpperCase().startsWith('CINTRE:B:');
+            const valeur = estBadge ? brut : brut.toUpperCase();
+
+            // Anti-doublon côté client : ignorer le même code pendant 3 secondes
+            const maintenant = Date.now();
+            if (valeur === dernierTicket && maintenant - dernierTicketDate < DELAI_DOUBLON_MS) {
+                return;
+            }
+            dernierTicket = valeur;
+            dernierTicketDate = maintenant;
+
+            try {
+                const r = await fetch(estBadge ? '/api/badge' : '/api/ticket', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(estBadge ? { jeton, badge: valeur } : { jeton, ticket: valeur })
+                });
+
+                if (r.ok) {
+                    // On n'affiche jamais le contenu d'un badge à l'écran du téléphone
+                    afficherBanniere(estBadge ? 'Badge envoyé' : 'Envoyé : ' + valeur, 'succes');
+                    vibrer();
+                } else {
+                    const texte = await r.text();
+                    afficherBanniere('Erreur : ' + texte, 'erreur');
+                }
+            } catch {
+                afficherBanniere('Connexion perdue', 'erreur');
+            }
+        }
+
+        // --- Bannière de résultat ---
+        function afficherBanniere(message, type) {
+            if (timerBanniere) clearTimeout(timerBanniere);
+
+            banniere.textContent = message;
+            banniere.className = 'banniere visible ' + type;
+
+            timerBanniere = setTimeout(() => {
+                banniere.classList.remove('visible');
+            }, DUREE_BANNIERE_MS);
+        }
+
+        // --- Vibration si disponible (retour haptique au scan) ---
+        function vibrer() {
+            if (navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+        }
+
+        // --- Mode repli : photo au lieu de caméra continue ---
+        function activerRepli() {
+            zoneCamera.style.display = 'none';
+            zoneRepli.style.display = 'flex';
+
+            inputPhoto.addEventListener('change', async (e) => {
+                const fichier = e.target.files[0];
+                if (!fichier) return;
+
+                try {
+                    // Charger l'image pour la dessiner sur le canvas et la décoder avec jsQR
+                    const bitmap = await createImageBitmap(fichier);
+                    canvas.width = Math.min(bitmap.width, LARGEUR_CANVAS_MAX);
+                    canvas.height = Math.round(canvas.width * bitmap.height / bitmap.width);
+                    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+                    const donnees = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const qr = jsQR(donnees.data, canvas.width, canvas.height);
+
+                    if (qr && qr.data) {
+                        await traiterTicket(qr.data);
+                    } else {
+                        afficherBanniere('Aucun QR code trouvé dans la photo', 'erreur');
+                    }
+                } catch {
+                    afficherBanniere('Impossible de lire la photo', 'erreur');
+                }
+
+                // Réinitialiser l'input pour permettre de reprendre la même photo
+                inputPhoto.value = '';
+            });
+        }
+    </script>
+</body>
+</html>

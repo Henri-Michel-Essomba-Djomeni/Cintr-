@@ -10,7 +10,10 @@ public static class NavigationService
     public static readonly string[] Ecrans =
     {
         "Dashboard", "Depot", "Commandes", "Retrait", "Caisse", "Incidents",
-        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres", "Pressings"
+        "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres", "Pressings",
+        // Semaine 2
+        "Rappels", "ModelesMessages", "Sauvegardes", "Machines", "Audit",
+        "Recuperations", "Employes", "Pointage", "Notation", "Licence"
     };
 
     private static ContentControl? _zone;
@@ -26,6 +29,12 @@ public static class NavigationService
     {
         if (_zone == null)
             throw new InvalidOperationException("NavigationService.Initialiser n'a pas été appelé.");
+        
+        if (!AuthService.PeutAcceder(ecran))
+        {
+            MessageService.Erreur("Accès refusé.");
+            return;
+        }
 
         if (EcransEcriture.Contains(ecran) && !Session.PeutEcrire)
         {

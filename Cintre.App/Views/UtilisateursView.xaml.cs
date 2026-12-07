@@ -26,4 +26,11 @@ public partial class UtilisateursView : UserControl
             MdpConfirmation.Clear();
         };
     }
+    private void Vue_Loaded(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (DataContext is Cintre.App.ViewModels.UtilisateursViewModel vm)
+            ColonnePressing.Visibility = vm.AfficherColonnePressing
+                ? System.Windows.Visibility.Visible
+                : System.Windows.Visibility.Collapsed;
+    }
 }

@@ -22,6 +22,14 @@ public class DashboardViewModel : ViewModelBase
     private decimal _enRetard;
     private bool _donneesDemo;
     private bool _aucuneCommande;
+    // Contexte affiché sous le titre : nom du pressing, ou « Tous les pressings »
+    public string Contexte => Session.LibelleContexte;
+
+    // SuperAdmin sans pressing choisi : chiffres consolidés, lecture seule
+    public bool EstVueConsolidee => Session.EstSuperAdmin && Session.PressingCourantId is null;
+
+    // Faux en mode Tous : on ne crée rien tant qu'aucun pressing n'est choisi
+    public bool PeutCreer => Session.PeutEcrire;
 
     public DashboardViewModel()
     {
