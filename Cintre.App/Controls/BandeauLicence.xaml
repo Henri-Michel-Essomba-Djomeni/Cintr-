@@ -1,0 +1,12 @@
+<UserControl x:Class="Cintre.App.Controls.BandeauLicence"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed">
+    <Border x:Name="Fond" Padding="20,9">
+        <DockPanel LastChildFill="True">
+            <Button x:Name="BtnDetails" DockPanel.Dock="Right" Content="Détails" Padding="12,3"
+                    Margin="12,0,0,0" Visibility="Collapsed" Click="Details_Click"/>
+            <TextBlock x:Name="Texte" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        </DockPanel>
+    </Border>
+</UserControl>

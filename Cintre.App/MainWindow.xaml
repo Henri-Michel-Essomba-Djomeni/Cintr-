@@ -127,9 +127,16 @@
             </DockPanel>
         </Border>
 
-        <!-- Zone de contenu -->
-        <ContentControl x:Name="ZoneContenu" Grid.Column="1" Margin="32,28"
-                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <!-- Colonne de droite : bandeau de licence en haut, puis le contenu -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <controls:BandeauLicence/>
+            <ContentControl x:Name="ZoneContenu" Grid.Row="1" Margin="32,28"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        </Grid>
 
         <controls:BandeauConnexion Grid.Column="1" VerticalAlignment="Top"/>
         

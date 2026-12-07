@@ -12,7 +12,7 @@ namespace Cintre.App.Services;
 public static class LicenceService
 {
     private const int DureeEssaiJours = 7;
-    private const int JoursGrace = 3;
+    public const int JoursGrace = 3;
 
     // Limites affichées pendant l'essai gratuit (aucune licence) : à ajuster si le groupe décide autre chose
     private const int EssaiMaxPressings = 3;
@@ -41,6 +41,9 @@ public static class LicenceService
     private static readonly object _verrou = new();
     private static readonly TimeSpan DureeCache = TimeSpan.FromSeconds(30);
     private static Instantane? _cache;
+
+    // Déclenché après l'installation d'une licence : le bandeau se met à jour tout seul
+    public static event Action? LicenceChangee;
 
     // ---------- API publique ----------
 
@@ -123,6 +126,7 @@ public static class LicenceService
             int id = LicenceRepository.Installer(payload, signature, info.Plan, info.ExpireLe,
                 Session.UtilisateurCourant?.Id);
             Invalider();
+            LicenceChangee?.Invoke();
 
             try
             {
