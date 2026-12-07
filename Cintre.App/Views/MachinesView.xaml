@@ -1,6 +1,184 @@
-﻿<UserControl x:Class="Cintre.App.Views.MachinesView"
+<UserControl x:Class="Cintre.App.Views.MachinesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:Cintre.App.Controls">
-    <controls:EmptyState Titre="Bientôt disponible" Message="L'écran « Machines » sera disponible prochainement."/>
+             xmlns:controls="clr-namespace:Cintre.App.Controls"
+             xmlns:local="clr-namespace:Cintre.App.Views">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <local:EnMaintenanceConverter x:Key="EnMaintenanceVis"/>
+        <local:PressingLibelleConverter x:Key="PressingLibelle"/>
+        <local:SynchroMachineConverter x:Key="SynchroMachine"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,24">
+
+            <!-- ===== En-tête : titre à gauche, aide installation à droite ===== -->
+            <Grid Margin="0,0,0,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Machines" Style="{StaticResource TitrePage}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="Aide installation" Style="{StaticResource BoutonSecondaire}"
+                        Command="{Binding AfficherScriptSecoursCommand}"/>
+            </Grid>
+
+            <controls:LoadingSpinner EstActif="{Binding EnChargement}" HorizontalAlignment="Center" Margin="0,16"/>
+
+            <!-- ===== Grille de cartes (2 par ligne) ===== -->
+            <ItemsControl ItemsSource="{Binding Machines}" Margin="-8,0,-8,8">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding EstVide}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="2"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Carte}" Margin="8">
+                            <StackPanel>
+
+                                <!-- Nom + indicateur maintenance éventuel + badge de rôle -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Nom}" Style="{StaticResource TitreCarte}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                                    <!-- Emplacement maintenance : à remplacer par l'icône clé quand Essomba l'aura ajoutée -->
+                                    <Border Grid.Column="1" Style="{StaticResource Badge}" Margin="8,0,0,0"
+                                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                                            Visibility="{Binding MaintenanceJusqua, Converter={StaticResource EnMaintenanceVis}}">
+                                        <TextBlock Text="En maintenance" Style="{StaticResource BadgeTexte}"/>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource Badge}">
+                                                <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding RoleActuel}" Value="Principale">
+                                                        <Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RoleActuel}" Value="Secours">
+                                                        <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding RoleActuel}" Style="{StaticResource BadgeTexte}"/>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Adresse IP + voyant en ligne / hors ligne -->
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource StatutRetireBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EnLigne}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccesBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding Adresse}" Foreground="{DynamicResource TexteBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <!-- Pressing et état sauvegarde / réplication -->
+                                <TextBlock Text="{Binding PressingId, Converter={StaticResource PressingLibelle}}"
+                                           Style="{StaticResource Legende}" Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding Converter={StaticResource SynchroMachine}}"
+                                           Style="{StaticResource Legende}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+
+                                <!-- Éligibilité et priorité -->
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Content="Éligible" Style="{StaticResource CaseCocher}"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding EligibleHote, Mode=OneWay}"
+                                              Command="{Binding DataContext.EligibleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              CommandParameter="{Binding}"/>
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TexteDiscretBrush}">
+                                        <Run Text="Priorité "/><Run Text="{Binding Priorite, Mode=OneWay}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                </Grid>
+
+                                <!-- Actions sur la priorité et la maintenance -->
+                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                    <Button Content="^" Style="{StaticResource BoutonSecondaire}" Padding="12,0"
+                                            ToolTip="Monter la priorité"
+                                            Command="{Binding DataContext.PrioriteHautCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="v" Style="{StaticResource BoutonSecondaire}" Padding="12,0"
+                                            Margin="8,0,0,0" ToolTip="Baisser la priorité"
+                                            Command="{Binding DataContext.PrioriteBasCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="Maintenance" Style="{StaticResource BoutonSecondaire}"
+                                            Margin="8,0,0,0"
+                                            Command="{Binding DataContext.MaintenanceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"/>
+                                </StackPanel>
+
+                                <!-- Action SuperAdmin uniquement -->
+                                <Button Content="Promouvoir cette machine" Style="{StaticResource BoutonDanger}"
+                                        HorizontalAlignment="Right" Margin="0,16,0,0"
+                                        Command="{Binding DataContext.PromouvoirCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        Visibility="{Binding DataContext.EstSuperAdmin, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolVis}}"/>
+
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <controls:EmptyState Icone="{StaticResource IconDashboard}"
+                                 Titre="Aucune machine enregistrée"
+                                 Message="Les postes connectés au cluster apparaîtront ici dès leur démarrage."
+                                 Visibility="{Binding EstVide, Converter={StaticResource BoolVis}}"/>
+
+            <!-- ===== Journal du cluster ===== -->
+            <Border Style="{StaticResource Carte}" Margin="0,8,0,0">
+                <StackPanel>
+                    <TextBlock Text="Journal du cluster" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
+                    <ItemsControl ItemsSource="{Binding Journal}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Heure}" Style="{StaticResource Legende}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Texte}" Foreground="{DynamicResource TexteBrush}"
+                                               Margin="16,0,0,0" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
