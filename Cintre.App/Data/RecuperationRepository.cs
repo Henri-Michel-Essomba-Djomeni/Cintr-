@@ -1,24 +1,19 @@
+using System.Data;
 using Cintre.App.Models;
 using Cintre.App.Services;
 using Dapper;
-using System.Data;
 
 namespace Cintre.App.Data;
 
-// Propriétaire : Belvian (S2-32)
-// Table demande_recuperation. Pas de sécurité par ligne sur cette table : elle est lue avant la
-// connexion, donc on utilise CreerSuperAdmin() et c'est le code qui filtre par pressing.
+// Propriétaire : Belvian (S2-32, S2-33, S2-34)
+// Table demande_recuperation : pas de sécurité par ligne (elle est lue avant la connexion),
+// donc le code filtre lui-même par pressing.
 public static class RecuperationRepository
 {
-    // Avant la connexion, personne n'est identifié : on ouvre en mode « super admin ».
-    // Une fois connecté, la connexion normale suffit : ces tables n'ont pas de sécurité par ligne,
-    // et CreerSuperAdmin() refuse les utilisateurs qui ne sont pas super admin.
-    private static IDbConnection Ouvrir()
-    {
-        if (Session.UtilisateurCourant == null)
-            return DbConnectionFactory.CreerSuperAdmin();
-        return DbConnectionFactory.Creer();
-    }
+    // La connexion normale suffit, même avant qu'un utilisateur soit connecté
+    // (comme UtilisateurRepository.ObtenirParLogin).
+    private static IDbConnection Ouvrir() => DbConnectionFactory.Creer();
+
     public static Utilisateur? ObtenirUtilisateur(int id)
     {
         using var cx = Ouvrir();
@@ -131,7 +126,7 @@ public static class RecuperationRepository
     }
 
     // Les demandes en cours : on marque d'abord comme expirées celles dont le code est périmé
-    private static void ExpirerLesCodesPerimes(System.Data.IDbConnection cx)
+    private static void ExpirerLesCodesPerimes(IDbConnection cx)
     {
         cx.Execute(@"
             UPDATE demande_recuperation SET statut = 'Expiree'
@@ -183,5 +178,15 @@ public static class RecuperationRepository
             FROM demande_recuperation
             WHERE utilisateur_id = @utilisateurId AND statut = 'CodeGenere'
             ORDER BY demandee_le DESC LIMIT 1", new { utilisateurId });
+    }
+
+    // Refuse une demande encore en cours. Retourne faux si elle n'est plus ouverte.
+    public static bool Refuser(int demandeId)
+    {
+        using var cx = Ouvrir();
+        return cx.Execute(@"
+            UPDATE demande_recuperation SET statut = 'Refusee'
+            WHERE id = @demandeId AND statut IN ('Ouverte', 'CodeGenere')",
+            new { demandeId }) > 0;
     }
 }

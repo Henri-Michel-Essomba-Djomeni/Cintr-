@@ -90,9 +90,14 @@ public class ForgotPasswordViewModel : ViewModelBase
             // Même message que le compte existe ou non
             MessageInfo = RecuperationService.MessageDemandeEnvoyee;
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not Npgsql.PostgresException
+                            && (ex is Npgsql.NpgsqlException or TimeoutException or System.Net.Sockets.SocketException))
         {
             MessageErreur = "Impossible de joindre la base de données. Vérifie la connexion au serveur.";
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Une erreur est survenue. Réessaie dans un instant.";
         }
     }
 
@@ -144,10 +149,14 @@ public class ForgotPasswordViewModel : ViewModelBase
                 return;
             }
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is not Npgsql.PostgresException
+                             && (ex is Npgsql.NpgsqlException or TimeoutException or System.Net.Sockets.SocketException))
         {
             MessageErreur = "Impossible de joindre la base de données. Vérifie la connexion au serveur.";
-            return;
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Une erreur est survenue. Réessaie dans un instant.";
         }
 
         // Réussi : coche verte, puis la fenêtre se ferme et on revient à la connexion

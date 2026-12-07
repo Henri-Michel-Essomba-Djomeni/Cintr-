@@ -166,4 +166,24 @@ public static class RecuperationService
         var secondes = RecuperationRepository.SecondesRestantes(utilisateur.Id);
         return secondes is > 0 ? secondes : null;
     }
+
+    // L'administrateur refuse une demande. Même contrôle de hiérarchie que pour générer un code.
+    public static bool Refuser(int demandeId)
+    {
+        var traitant = Session.UtilisateurCourant
+            ?? throw new InvalidOperationException("Aucun administrateur connecté.");
+
+        var demande = RecuperationRepository.ObtenirParId(demandeId)
+            ?? throw new InvalidOperationException("Cette demande n'existe plus.");
+
+        var demandeur = RecuperationRepository.ObtenirUtilisateur(demande.UtilisateurId)
+            ?? throw new InvalidOperationException("Ce compte n'existe plus.");
+
+        if (!PeutTraiter(traitant, demandeur))
+            throw new InvalidOperationException("Tu ne peux pas traiter la demande de cette personne.");
+
+        // TODO audit : journaliser le refus quand AuditService sera disponible
+        return RecuperationRepository.Refuser(demandeId);
+    }
+
 }
