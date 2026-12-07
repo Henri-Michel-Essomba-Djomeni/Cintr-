@@ -1,68 +1,100 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using Cintre.App.Models;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Cintre.App.Helpers;
 using Cintre.App.ViewModels;
 
 namespace Cintre.App.Views;
 
 public partial class MachinesView : UserControl
 {
+    private readonly MachinesViewModel _vm = new();
+
     public MachinesView()
     {
         InitializeComponent();
-        DataContext = new MachinesViewModel();
+        DataContext = _vm;
+
+        _vm.ChoisirDureeMaintenance = DemanderDureeMaintenance;
+        _vm.CartesReordonnees += cartes => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            foreach (var carte in cartes)
+            {
+                if (GrilleMachines.ItemContainerGenerator.ContainerFromItem(carte) is FrameworkElement el)
+                    AnimationHelper.SlideIn(el, 280);
+            }
+        });
+
+        Loaded += async (_, _) =>
+        {
+            await _vm.ChargerAsync();
+            _vm.DemarrerRafraichissement();
+        };
+        Unloaded += (_, _) => _vm.ArreterRafraichissement();
     }
-}
 
-// Affiche le badge maintenance uniquement si la date de fin n'est pas encore dépassée
-public class EnMaintenanceConverter : IValueConverter
-{
-    public object Convert(object value, Type t, object p, CultureInfo c) =>
-        value is DateTime jusqua && jusqua > DateTime.Now
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-    public object ConvertBack(object value, Type t, object p, CultureInfo c) =>
-        throw new NotSupportedException();
-}
-
-// Formate l'identifiant du pressing rattaché à la machine (ou Global s'il est absent)
-public class PressingLibelleConverter : IValueConverter
-{
-    public object Convert(object value, Type t, object p, CultureInfo c) =>
-        value is int id ? $"Pressing #{id}" : "Tous les pressings";
-
-    public object ConvertBack(object value, Type t, object p, CultureInfo c) =>
-        throw new NotSupportedException();
-}
-
-// Résume l'état de sauvegarde ou le retard de réplication d'une machine pour sa carte
-public class SynchroMachineConverter : IValueConverter
-{
-    public object Convert(object value, Type t, object p, CultureInfo c)
+    // Fenêtre modale simple sur le modèle de SauvegardesView pour choisir la durée de maintenance
+    private DateTime? DemanderDureeMaintenance(string nomMachine)
     {
-        if (value is not Machine m) return "";
-
-        var parties = new List<string>();
-        if (m.DernierBackup is DateTime sauvegarde)
+        var fenetre = new Window
         {
-            int minutes = Math.Max(0, (int)Math.Round((DateTime.Now - sauvegarde).TotalMinutes));
-            parties.Add(minutes == 0 ? "Dernière sauv. à l'instant" : $"Dernière sauv. il y a {minutes} min");
-        }
-        if (m.RetardOctets is long retard)
+            Title = "Mise en maintenance",
+            Owner = Window.GetWindow(this),
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            Background = (Brush)FindResource("CarteBrush"),
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 14
+        };
+
+        var panneau = new StackPanel { Width = 340, Margin = new Thickness(24) };
+        panneau.Children.Add(new TextBlock { Text = "Mise en maintenance", Style = (Style)FindResource("TitreCarte") });
+        panneau.Children.Add(new TextBlock
         {
-            long ko = Math.Max(0, retard / 1024);
-            parties.Add($"Retard réplication {ko} Ko");
+            Text = $"Pendant combien de temps « {nomMachine} » doit-elle rester en maintenance ?",
+            Style = (Style)FindResource("Legende"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 16)
+        });
+
+        DateTime? choix = null;
+        var styleChoix = (Style)FindResource("BoutonSecondaire");
+
+        void AjouterChoix(string libelle, Func<DateTime> calculerDate)
+        {
+            var btn = new Button
+            {
+                Content = libelle,
+                Style = styleChoix,
+                Margin = new Thickness(0, 8, 0, 0)
+            };
+            btn.Click += (_, _) =>
+            {
+                choix = calculerDate();
+                fenetre.DialogResult = true;
+            };
+            panneau.Children.Add(btn);
         }
 
-        if (parties.Count > 0)
-            return string.Join(" · ", parties);
+        AjouterChoix("1 heure", () => DateTime.Now.AddHours(1));
+        AjouterChoix("2 heures", () => DateTime.Now.AddHours(2));
+        AjouterChoix("4 heures", () => DateTime.Now.AddHours(4));
+        AjouterChoix("Jusqu'à demain", () => DateTime.Today.AddDays(1).AddHours(8));
 
-        return m.RoleActuel == "Client" ? "Poste client" : "Aucune donnée de synchronisation";
+        var annuler = new Button
+        {
+            Content = "Annuler",
+            Style = styleChoix,
+            IsCancel = true,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 16, 0, 0)
+        };
+        panneau.Children.Add(annuler);
+
+        fenetre.Content = panneau;
+        return fenetre.ShowDialog() == true ? choix : null;
     }
-
-    public object ConvertBack(object value, Type t, object p, CultureInfo c) =>
-        throw new NotSupportedException();
 }
