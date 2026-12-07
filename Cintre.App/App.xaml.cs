@@ -45,6 +45,10 @@ public partial class App : Application
     {
         var test = DbConnectionFactory.Tester(ConfigService.Obtenir());
 
+        // L'hôte habituel est peut-être tombé : on essaie les autres machines de la carte du cluster
+        if (!test.ok)
+            test = DbConnectionFactory.TesterCluster();
+
         if (!test.ok)
         {
             var configuration = new ConnexionBaseWindow();
