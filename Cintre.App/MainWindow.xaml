@@ -132,10 +132,14 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <controls:BandeauLicence/>
             <ContentControl x:Name="ZoneContenu" Grid.Row="1" Margin="32,28"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <TextBlock x:Name="PiedFenetre" Grid.Row="2" Margin="0,4,0,8"
+                       HorizontalAlignment="Center" Style="{StaticResource Legende}"
+                       TextTrimming="CharacterEllipsis"/>
         </Grid>
 
         <controls:BandeauConnexion Grid.Column="1" VerticalAlignment="Top"/>
