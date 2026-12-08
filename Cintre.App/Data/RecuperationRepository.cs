@@ -189,4 +189,20 @@ public static class RecuperationRepository
             WHERE id = @demandeId AND statut IN ('Ouverte', 'CodeGenere')",
             new { demandeId }) > 0;
     }
+
+    // Qui prévenir : les administrateurs actifs du pressing de l'employé,
+    // ou les super administrateurs quand c'est un administrateur qui a oublié son mot de passe
+    public static List<int> ObtenirDestinataires(Utilisateur demandeur)
+    {
+        using var cx = Ouvrir();
+
+        if (demandeur.Role == RoleUtilisateur.Admin)
+            return cx.Query<int>(
+                "SELECT id FROM utilisateur WHERE actif AND role = 'SuperAdmin'").ToList();
+
+        return cx.Query<int>(@"
+            SELECT id FROM utilisateur
+            WHERE actif AND role = 'Admin' AND pressing_id = @pressingId",
+            new { pressingId = demandeur.PressingId }).ToList();
+    }
 }
