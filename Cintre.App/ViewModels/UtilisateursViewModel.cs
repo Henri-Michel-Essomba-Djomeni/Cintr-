@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Cintre.App.ViewModels;
 
-// Propriétaire : Belvian
+// Propriétaire : Belvian (S2-35, S2-37)
 public class UtilisateursViewModel : ViewModelBase
 {
     private const int LongueurMinMotDePasse = 6;
@@ -17,12 +17,20 @@ public class UtilisateursViewModel : ViewModelBase
     private bool _nouveauCompte = true;
     private bool _sansUtilisateur;
     private bool _peutEditer = true;
+    private bool _peutAnonymiser;
     private bool _pressingModifiable;
-    private string _nom = "", _login = "", _email = "";
+    private string _nom = "", _login = "", _email = "", _telephone = "";
     private RoleUtilisateur _role = RoleUtilisateur.Operateur;
     private Pressing? _pressingChoisi;
     private string _texteBasculer = "Désactiver";
     private string _messageErreur = "";
+
+    // Onglet Sanctions
+    private Sanction? _sanctionSelectionnee;
+    private string _commentaireSanction = "";
+    private string _messageErreurSanctions = "";
+    private string _texteOngletSanctions = "Sanctions";
+    private bool _sansSanction = true;
 
     public ObservableCollection<Utilisateur> Utilisateurs { get; } = new();
 
@@ -31,6 +39,9 @@ public class UtilisateursViewModel : ViewModelBase
 
     // Pressings proposés au SuperAdmin (vide pour un Admin)
     public ObservableCollection<Pressing> Pressings { get; } = new();
+
+    // Sanctions « Proposées » : celles qui attendent une décision
+    public ObservableCollection<Sanction> Sanctions { get; } = new();
 
     // Les mots de passe sont recopiés depuis les PasswordBox par la vue (comme ConnexionBaseWindow)
     public string MotDePasseForm { get; set; } = "";
@@ -62,6 +73,9 @@ public class UtilisateursViewModel : ViewModelBase
     // Faux quand le compte sélectionné est hors de ta portée (par exemple un Admin pour un Admin)
     public bool PeutEditer { get => _peutEditer; set => SetProperty(ref _peutEditer, value); }
 
+    // Faux pour un nouveau compte, hors de ta portée, ou pour ton propre compte
+    public bool PeutAnonymiser { get => _peutAnonymiser; set => SetProperty(ref _peutAnonymiser, value); }
+
     // Colonne Pressing du tableau : seulement pour un SuperAdmin en mode « Tous »
     public bool AfficherColonnePressing => Session.EstSuperAdmin && Session.PressingCourantId == null;
 
@@ -73,6 +87,7 @@ public class UtilisateursViewModel : ViewModelBase
     public string Nom { get => _nom; set => SetProperty(ref _nom, value); }
     public string Login { get => _login; set => SetProperty(ref _login, value); }
     public string Email { get => _email; set => SetProperty(ref _email, value); }
+    public string Telephone { get => _telephone; set => SetProperty(ref _telephone, value); }
 
     public RoleUtilisateur Role
     {
@@ -87,12 +102,38 @@ public class UtilisateursViewModel : ViewModelBase
     public string TexteBasculer { get => _texteBasculer; set => SetProperty(ref _texteBasculer, value); }
     public string MessageErreur { get => _messageErreur; set => SetProperty(ref _messageErreur, value); }
 
+    // ----- Onglet Sanctions -----
+
+    public Sanction? SanctionSelectionnee
+    {
+        get => _sanctionSelectionnee;
+        set
+        {
+            if (SetProperty(ref _sanctionSelectionnee, value))
+            {
+                OnPropertyChanged(nameof(SanctionChoisie));
+                OnPropertyChanged(nameof(NomSanctionChoisie));
+            }
+        }
+    }
+
+    public bool SanctionChoisie => SanctionSelectionnee != null;
+    public string NomSanctionChoisie => SanctionSelectionnee?.NomUtilisateur ?? "Aucune sanction sélectionnée";
+
+    public string CommentaireSanction { get => _commentaireSanction; set => SetProperty(ref _commentaireSanction, value); }
+    public string MessageErreurSanctions { get => _messageErreurSanctions; set => SetProperty(ref _messageErreurSanctions, value); }
+    public string TexteOngletSanctions { get => _texteOngletSanctions; set => SetProperty(ref _texteOngletSanctions, value); }
+    public bool SansSanction { get => _sansSanction; set => SetProperty(ref _sansSanction, value); }
+
     public RelayCommand NouveauCommand { get; }
     public RelayCommand EnregistrerCommand { get; }
     public RelayCommand BasculerEtatCommand { get; }
+    public RelayCommand AnonymiserCommand { get; }
     public RelayCommand ReinitialiserCommand { get; }
     public RelayCommand ChangerMonMotDePasseCommand { get; }
     public RelayCommand GenererMesCodesCommand { get; }
+    public RelayCommand ValiderSanctionCommand { get; }
+    public RelayCommand AnnulerSanctionCommand { get; }
 
     private readonly bool _autorise;
 
@@ -101,9 +142,12 @@ public class UtilisateursViewModel : ViewModelBase
         NouveauCommand = new RelayCommand(_ => Nouveau());
         EnregistrerCommand = new RelayCommand(_ => Enregistrer());
         BasculerEtatCommand = new RelayCommand(_ => BasculerEtat());
+        AnonymiserCommand = new RelayCommand(_ => Anonymiser());
         ReinitialiserCommand = new RelayCommand(_ => Reinitialiser());
         ChangerMonMotDePasseCommand = new RelayCommand(_ => ChangerMonMotDePasse());
         GenererMesCodesCommand = new RelayCommand(_ => GenererMesCodes());
+        ValiderSanctionCommand = new RelayCommand(_ => DeciderSanction(true));
+        AnnulerSanctionCommand = new RelayCommand(_ => DeciderSanction(false));
 
         // Écran sensible : on revérifie le droit d'accès (règle 8.7)
         _autorise = AuthService.PeutAcceder("Utilisateurs");
@@ -115,6 +159,7 @@ public class UtilisateursViewModel : ViewModelBase
 
         ChargerPressings();
         ChargerListe(null);
+        ChargerSanctions();
     }
 
     // ---------- Messages d'erreur ----------
@@ -192,9 +237,11 @@ public class UtilisateursViewModel : ViewModelBase
             _idEnEdition = 0;
             NouveauCompte = true;
             PeutEditer = true;
+            PeutAnonymiser = false;
             Nom = "";
             Login = "";
             Email = "";
+            Telephone = "";
             Role = RoleUtilisateur.Operateur;
             PressingChoisi = PressingParId(Session.PressingCourantId);   // pressing déjà choisi dans le menu
             PressingModifiable = Session.EstSuperAdmin;
@@ -206,9 +253,11 @@ public class UtilisateursViewModel : ViewModelBase
             _idEnEdition = u.Id;
             NouveauCompte = false;       // le login ne change plus après la création
             PeutEditer = AuthService.PeutGererRole(u.Role);
+            PeutAnonymiser = PeutEditer && u.Id != Session.UtilisateurCourant?.Id;
             Nom = u.Nom;
             Login = u.Login;
             Email = u.Email ?? "";
+            Telephone = u.Telephone ?? "";
             Role = u.Role;
             PressingChoisi = PressingParId(u.PressingId);
             // Le pressing d'un compte existant ne change que pour un SuperAdmin qu'on rétrograde
@@ -244,7 +293,7 @@ public class UtilisateursViewModel : ViewModelBase
             Modifier();
     }
 
-    // Vrai (et message affiché) si l'e-mail est refusé. Obligatoire pour un super administrateur.
+    // Vrai (et message affiché) si l'e-mail est refusé. Obligatoire et unique pour un super administrateur.
     private bool EmailRefuse()
     {
         var email = (Email ?? "").Trim();
@@ -259,6 +308,7 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "L'adresse e-mail n'est pas valide.";
             return true;
         }
+
         if (Role == RoleUtilisateur.SuperAdmin && email.Length > 0)
         {
             try
@@ -276,6 +326,33 @@ public class UtilisateursViewModel : ViewModelBase
                 return true;
             }
         }
+
+        return false;
+    }
+
+    // Vrai (et message affiché) si le téléphone est refusé. Obligatoire pour un administrateur.
+    // Le numéro est une donnée personnelle : il n'apparaît jamais dans un message d'erreur.
+    private bool TelephoneRefuse()
+    {
+        var tel = (Telephone ?? "").Trim();
+
+        if (Role == RoleUtilisateur.Admin && tel.Length == 0)
+        {
+            MessageErreur = "Le téléphone est obligatoire pour un administrateur : il sert à le joindre.";
+            return true;
+        }
+
+        if (tel.Length > 0)
+        {
+            var caracteresPermis = tel.All(c => char.IsDigit(c) || c is ' ' or '+' or '-' or '.' or '(' or ')');
+            var chiffres = tel.Count(char.IsDigit);
+            if (!caracteresPermis || chiffres < 8 || chiffres > 15)
+            {
+                MessageErreur = "Le numéro de téléphone n'est pas valide (entre 8 et 15 chiffres).";
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -298,6 +375,7 @@ public class UtilisateursViewModel : ViewModelBase
             return;
         }
         if (EmailRefuse()) return;
+        if (TelephoneRefuse()) return;
 
         // Un SuperAdmin n'a pas de pressing ; le SuperAdmin choisit celui des autres comptes ;
         // un Admin crée dans le sien
@@ -330,6 +408,7 @@ public class UtilisateursViewModel : ViewModelBase
             Nom = Nom.Trim(),
             Login = login,
             Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
+            Telephone = string.IsNullOrWhiteSpace(Telephone) ? null : Telephone.Trim(),
             MotDePasseHash = AuthService.Hacher(MotDePasseForm),   // jamais le mot de passe en clair
             Role = Role,
             Actif = true,
@@ -365,6 +444,7 @@ public class UtilisateursViewModel : ViewModelBase
             return;
         }
         if (EmailRefuse()) return;
+        if (TelephoneRefuse()) return;
 
         // Interdit de rétrograder son propre compte
         if (courant != null && courant.Id == _idEnEdition && Role != courant.Role)
@@ -414,6 +494,8 @@ public class UtilisateursViewModel : ViewModelBase
                 Role = Role,
                 PressingId = pressingId
             });
+            UtilisateurRepository.ModifierContacts(_idEnEdition, Telephone, Email);
+
             ChargerListe(_idEnEdition);
             ToastService.Succes("Modifications enregistrées.");
         }
@@ -423,6 +505,7 @@ public class UtilisateursViewModel : ViewModelBase
         }
     }
 
+    // Désactiver est réversible : le compte ne peut plus se connecter, mais on peut le réactiver
     private void BasculerEtat()
     {
         if (!_autorise) return;
@@ -460,6 +543,65 @@ public class UtilisateursViewModel : ViewModelBase
             UtilisateurRepository.ChangerEtat(u.Id, nouvelEtat);
             ChargerListe(u.Id);
             ToastService.Succes(nouvelEtat ? "Compte activé." : "Compte désactivé.");
+        }
+        catch (Exception ex)
+        {
+            MessageErreur = MessageTechnique(ex);
+        }
+    }
+
+    // Remplace la suppression : irréversible, avec double confirmation. L'historique reste.
+    private void Anonymiser()
+    {
+        if (!_autorise) return;
+        MessageErreur = "";
+
+        var u = Selection;
+        if (u == null)
+        {
+            MessageErreur = "Sélectionne d'abord un utilisateur dans la liste.";
+            return;
+        }
+        if (!PeutEditer)
+        {
+            MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
+            return;
+        }
+        if (u.Id == Session.UtilisateurCourant?.Id)
+        {
+            MessageErreur = "Tu ne peux pas anonymiser ton propre compte.";
+            return;
+        }
+        if (u.Role == RoleUtilisateur.SuperAdmin && u.Actif && !PlusieursSuperAdminsActifs())
+        {
+            MessageErreur = "Tu ne peux pas anonymiser le dernier super administrateur actif.";
+            return;
+        }
+
+        // Première confirmation : ce qui sera effacé et ce qui sera gardé
+        if (!MessageService.Confirmer(
+                $"Anonymiser « {u.Nom} » ? Son nom, son téléphone, son e-mail et sa photo seront effacés " +
+                "et le compte sera désactivé. Ses commandes et son historique seront conservés.",
+                "Continuer", danger: true))
+            return;
+
+        // Deuxième confirmation : le caractère définitif
+        if (!MessageService.Confirmer(
+                "Dernière confirmation : cette action est définitive. Les informations effacées ne pourront pas être récupérées.",
+                "Anonymiser", danger: true))
+            return;
+
+        try
+        {
+            if (!UtilisateurRepository.Anonymiser(u.Id))
+            {
+                MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
+                return;
+            }
+
+            ChargerListe(null);
+            ChargerSanctions();
+            ToastService.Succes("Compte anonymisé.");
         }
         catch (Exception ex)
         {
@@ -549,6 +691,8 @@ public class UtilisateursViewModel : ViewModelBase
         }
     }
 
+    // ---------- Codes de secours ----------
+
     // Génère un lot et le montre UNE fois. Les codes ne sont jamais stockés en clair, ni journalisés.
     private void MontrerCodesSecours(int utilisateurId, string nom)
     {
@@ -582,6 +726,75 @@ public class UtilisateursViewModel : ViewModelBase
             return;
 
         MontrerCodesSecours(courant.Id, courant.Nom);
+    }
+
+    // ---------- Onglet Sanctions ----------
+
+    private void ChargerSanctions()
+    {
+        try
+        {
+            var liste = SanctionRepository.ObtenirProposees();
+            Sanctions.Clear();
+            foreach (var s in liste)
+                Sanctions.Add(s);
+
+            SansSanction = Sanctions.Count == 0;
+            TexteOngletSanctions = Sanctions.Count > 0 ? $"Sanctions ({Sanctions.Count})" : "Sanctions";
+            SanctionSelectionnee = null;
+        }
+        catch (Exception ex)
+        {
+            MessageErreurSanctions = MessageTechnique(ex);
+        }
+    }
+
+    // L'application propose, l'humain décide : valider ou annuler, avec un commentaire facultatif.
+    private void DeciderSanction(bool valider)
+    {
+        if (!_autorise) return;
+        MessageErreurSanctions = "";
+
+        var s = SanctionSelectionnee;
+        if (s == null)
+        {
+            MessageErreurSanctions = "Sélectionne d'abord une sanction dans la liste.";
+            return;
+        }
+
+        try
+        {
+            // Personne ne décide d'une sanction qui le concerne
+            if (s.UtilisateurId == Session.UtilisateurCourant?.Id)
+            {
+                MessageErreurSanctions = "Tu ne peux pas décider une sanction qui te concerne.";
+                return;
+            }
+
+            // Même hiérarchie que pour les comptes : un administrateur ne décide pas pour un autre administrateur
+            var concerne = RecuperationRepository.ObtenirUtilisateur(s.UtilisateurId);
+            if (concerne != null && !AuthService.PeutGererRole(concerne.Role))
+            {
+                MessageErreurSanctions = "Tu n'as pas le droit de décider cette sanction.";
+                return;
+            }
+
+            var question = valider
+                ? $"Valider la sanction proposée pour « {s.NomUtilisateur} » ?"
+                : $"Annuler la sanction proposée pour « {s.NomUtilisateur} » ?";
+            if (!MessageService.Confirmer(question, valider ? "Valider" : "Annuler la sanction", danger: valider))
+                return;
+
+            SanctionRepository.Decider(s.Id, valider, (CommentaireSanction ?? "").Trim());
+
+            CommentaireSanction = "";
+            ChargerSanctions();
+            ToastService.Succes(valider ? "Sanction validée." : "Sanction annulée.");
+        }
+        catch (Exception ex)
+        {
+            MessageErreurSanctions = MessageTechnique(ex);
+        }
     }
 
     // Vrai s'il reste au moins un autre SuperAdmin actif ; en cas d'erreur de lecture, on refuse par prudence
