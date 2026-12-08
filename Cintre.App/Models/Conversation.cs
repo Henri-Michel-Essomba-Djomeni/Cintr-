@@ -16,4 +16,5 @@ public class ConversationResume
     public string? DernierMessage { get; set; }
     public DateTime? DernierMessageLe { get; set; }
     public int NonLus { get; set; }
+    public int? AutreUtilisateurId { get; set; }   // conversation Direct : l'autre personne
 }

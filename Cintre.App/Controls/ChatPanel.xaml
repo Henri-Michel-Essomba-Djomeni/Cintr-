@@ -1,0 +1,228 @@
+<UserControl x:Class="Cintre.App.Controls.ChatPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Cintre.App.Controls"
+             Width="380" Visibility="Collapsed">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVersVisibilite"/>
+
+        <!-- Ligne de la colonne de gauche : survol et sélection -->
+        <Style x:Key="LigneChat" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Fond" Padding="8,7" CornerRadius="8" Margin="0,1" Background="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="{DynamicResource SurvolBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Pastille du nombre de non lus (masquée à zéro) -->
+        <Style x:Key="PastilleNombre" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="MinWidth" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Padding" Value="5,0"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding NonLus}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Border CornerRadius="14" Background="{DynamicResource CarteBrush}"
+            BorderBrush="{DynamicResource BordureBrush}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.22"/>
+        </Border.Effect>
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="Glissement" X="420"/>
+        </Border.RenderTransform>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- En-tête : titre, son, fermeture -->
+            <Border Grid.Row="0" Padding="16,10" BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonFantome}" Width="32" Height="32"
+                            Padding="0" ToolTip="Fermer (Échap)" Click="Fermer_Click">
+                        <Path Data="{StaticResource IconFermer}" Stroke="{DynamicResource TexteBrush}"
+                              StrokeThickness="2" Stretch="Uniform" Width="12" Height="12"/>
+                    </Button>
+                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource CaseCocher}" Content="Son"
+                              IsChecked="{Binding SonActif, Mode=TwoWay}" VerticalAlignment="Center"
+                              Margin="0,0,10,0" ToolTip="Jouer un son quand un message arrive"/>
+                    <TextBlock Text="Messages" Style="{StaticResource TitreCarte}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="132"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Colonne de gauche : Équipe, Alertes, puis les collègues avec leur présence -->
+                <Border Grid.Column="0" BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,0,1,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,8">
+                        <StackPanel>
+                            <ListBox ItemsSource="{Binding ConversationsFixes}"
+                                     SelectedItem="{Binding FixeSelectionnee, Mode=TwoWay}"
+                                     BorderThickness="0" Background="Transparent"
+                                     ItemContainerStyle="{StaticResource LigneChat}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel LastChildFill="True">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource PastilleNombre}">
+                                                <TextBlock Text="{Binding NonLus}" Foreground="White" FontSize="11"
+                                                           FontWeight="Bold" VerticalAlignment="Center"
+                                                           HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding Nom}" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TexteBrush}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="COLLÈGUES" Style="{StaticResource Legende}" Margin="8,14,0,4"/>
+
+                            <ListBox ItemsSource="{Binding Collegues}"
+                                     SelectedItem="{Binding ContactSelectionne, Mode=TwoWay}"
+                                     BorderThickness="0" Background="Transparent"
+                                     ItemContainerStyle="{StaticResource LigneChat}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel LastChildFill="True">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource PastilleNombre}">
+                                                <TextBlock Text="{Binding NonLus}" Foreground="White" FontSize="11"
+                                                           FontWeight="Bold" VerticalAlignment="Center"
+                                                           HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <!-- Point vert = en ligne, gris = hors ligne -->
+                                            <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,7,0"
+                                                     VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{DynamicResource TexteDiscretBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EnLigne}" Value="True">
+                                                                <Setter Property="Fill" Value="{DynamicResource SuccesBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding Nom}" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TexteBrush}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Colonne de droite : le fil et la zone de saisie -->
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{Binding TitreConversation}" FontWeight="SemiBold" FontSize="15"
+                               Margin="14,12,14,8" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TexteBrush}"/>
+
+                    <ScrollViewer x:Name="Fil" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="10,0">
+                        <StackPanel>
+                            <Button Content="Messages plus anciens" Command="{Binding ChargerPlusCommand}"
+                                    Visibility="{Binding PeutChargerPlus, Converter={StaticResource BoolVersVisibilite}}"
+                                    Style="{StaticResource BoutonFantome}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+
+                            <ItemsControl ItemsSource="{Binding MessagesCourants}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <controls:MessageItem Margin="0,0,0,10"
+                                            ExecuterActionCommand="{Binding DataContext.ExecuterActionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            OuvrirTicketCommand="{Binding DataContext.OuvrirTicketCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Choisis une conversation." HorizontalAlignment="Center" Margin="0,40,0,0"
+                                       Foreground="{DynamicResource TexteDiscretBrush}"
+                                       Visibility="{Binding AucuneConversation, Converter={StaticResource BoolVersVisibilite}}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Zone de saisie : Entrée envoie, Maj+Entrée saute une ligne -->
+                    <Grid Grid.Row="2" Margin="10"
+                          Visibility="{Binding PeutEcrire, Converter={StaticResource BoolVersVisibilite}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid>
+                            <TextBox x:Name="Saisie" Text="{Binding TexteSaisi, UpdateSourceTrigger=PropertyChanged}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="96" MaxLength="2000"
+                                     VerticalScrollBarVisibility="Auto" Padding="10,8"
+                                     Background="{DynamicResource FondBrush}"
+                                     BorderBrush="{DynamicResource BordureBrush}"
+                                     Foreground="{DynamicResource TexteBrush}"
+                                     CaretBrush="{DynamicResource TexteBrush}"
+                                     PreviewKeyDown="Saisie_PreviewKeyDown"/>
+                            <TextBlock Text="Écrire un message..." IsHitTestVisible="False" Margin="13,0,0,0"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TexteDiscretBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=Saisie}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+
+                        <Button Grid.Column="1" Command="{Binding EnvoyerCommand}" Style="{StaticResource BoutonPrimaire}"
+                                Width="40" Height="40" Padding="0" Margin="8,0,0,0" VerticalAlignment="Bottom"
+                                ToolTip="Envoyer (Entrée)">
+                            <Path Data="{StaticResource IconEnvoyer}" Stroke="White" StrokeThickness="2"
+                                  StrokeLineJoin="Round" Stretch="Uniform" Width="16" Height="16"/>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

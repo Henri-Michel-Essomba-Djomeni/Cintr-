@@ -38,6 +38,7 @@ public static class ChatRepository
                      WHEN 'Systeme' THEN COALESCE(c.nom, 'Notifications')
                      ELSE COALESCE(c.nom, 'Canal')
                    END AS nom,
+                   autre.id AS autre_utilisateur_id,
                    LEFT(dm.contenu, 140) AS dernier_message,
                    dm.cree_le AS dernier_message_le,
                    (SELECT COUNT(*) FROM message m
@@ -48,7 +49,7 @@ public static class ChatRepository
             JOIN conversation_membre cm ON cm.conversation_id = c.id AND cm.utilisateur_id = @u
             LEFT JOIN LATERAL (SELECT contenu, cree_le FROM message
                                WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) dm ON TRUE
-            LEFT JOIN LATERAL (SELECT u2.nom FROM conversation_membre m2
+            LEFT JOIN LATERAL (SELECT u2.id, u2.nom FROM conversation_membre m2
                                JOIN utilisateur u2 ON u2.id = m2.utilisateur_id
                                WHERE m2.conversation_id = c.id AND m2.utilisateur_id <> @u
                                LIMIT 1) autre ON c.type = 'Direct'

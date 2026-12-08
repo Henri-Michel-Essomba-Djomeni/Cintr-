@@ -1,0 +1,42 @@
+<UserControl x:Class="Cintre.App.Controls.ChatBubble"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="68" Height="68">
+    <Grid>
+        <Button x:Name="Declencheur" Width="56" Height="56" Padding="0" Cursor="Hand"
+                ToolTip="Messages" RenderTransformOrigin="0.5,0.5" Click="Declencheur_Click"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom">
+            <Button.RenderTransform>
+                <RotateTransform x:Name="Balancement"/>
+            </Button.RenderTransform>
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Ellipse x:Name="Cercle" Fill="{DynamicResource PrimaireBrush}">
+                            <Ellipse.Effect>
+                                <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.28"/>
+                            </Ellipse.Effect>
+                        </Ellipse>
+                        <Path Data="{StaticResource IconMessage}" Stroke="White" StrokeThickness="2"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Stretch="Uniform" Width="26" Height="26"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cercle" Property="Fill" Value="{DynamicResource PrimaireFonceBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+
+        <!-- Pastille rouge avec le nombre de messages non lus -->
+        <Border x:Name="Pastille" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                MinWidth="22" Height="22" CornerRadius="11" Padding="6,0" IsHitTestVisible="False"
+                Background="{DynamicResource DangerBrush}"
+                BorderBrush="{DynamicResource CarteBrush}" BorderThickness="2">
+            <TextBlock x:Name="TxtNonLus" Foreground="White" FontSize="11" FontWeight="Bold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+    </Grid>
+</UserControl>

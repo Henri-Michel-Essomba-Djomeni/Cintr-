@@ -139,6 +139,17 @@
         </Grid>
 
         <controls:BandeauConnexion Grid.Column="1" VerticalAlignment="Top"/>
+
+        <!-- Messagerie : panneau et bulle flottante, au-dessus du contenu (S2-08) -->
+        <Grid x:Name="CalqueChat" Grid.ColumnSpan="2">
+            <controls:ChatPanel HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                                Margin="0,16,24,104"
+                                EstOuvert="{Binding EstOuvert, Mode=TwoWay}"/>
+            <controls:ChatBubble HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                 Margin="0,0,24,24"
+                                 NonLus="{Binding NonLus}"
+                                 Commande="{Binding BasculerPanneauCommand}"/>
+        </Grid>
         
         <!-- Zone des notifications (ToastService), au-dessus du contenu -->
         <StackPanel x:Name="ZoneToasts" Grid.Column="1" Width="360"

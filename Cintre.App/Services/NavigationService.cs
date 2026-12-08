@@ -73,4 +73,7 @@ public static class NavigationService
         Naviguer(EcransEcriture.Contains(courant) && !Session.PeutEcrire ? "Dashboard" : courant);
     }
 
+    // La vue affichée dans la zone de contenu (la messagerie s'en sert pour pré-remplir un écran)
+    public static System.Windows.FrameworkElement? VueCourante => _zone?.Content as System.Windows.FrameworkElement;
+
 }

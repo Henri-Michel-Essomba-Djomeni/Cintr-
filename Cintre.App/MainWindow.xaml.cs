@@ -1,11 +1,15 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using Cintre.App.Services;
+using System.Windows.Input;
+using Cintre.App.ViewModels;
 
 namespace Cintre.App;
 
 public partial class MainWindow : Window
 {
+    private readonly ChatViewModel _chat = new();
+
     public MainWindow()
     {
         InitializeComponent();
@@ -29,6 +33,10 @@ public partial class MainWindow : Window
             // S2-36 : on arrête le suivi d'inactivité quand la fenêtre se ferme
             InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
             InactiviteService.Arreter();
+
+            _chat.Dispose();
+            ChatListener.Arreter();
+            PresenceService.Arreter();
         };
 
         var nom = Session.UtilisateurCourant?.Nom;
@@ -38,6 +46,22 @@ public partial class MainWindow : Window
         NavigationService.Initialiser(ZoneContenu);
         ToastService.Initialiser(ZoneToasts);
         NavigationService.Naviguer("Dashboard");
+
+        // Messagerie : bulle, panneau, temps réel et présence (S2-08)
+        CalqueChat.DataContext = _chat;
+        ChatListener.Demarrer();
+        PresenceService.Demarrer();
+        _chat.Demarrer();
+
+        // Échap ferme le panneau de messagerie
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && _chat.EstOuvert)
+            {
+                _chat.EstOuvert = false;
+                e.Handled = true;
+            }
+        };
 
         // S2-36 : déconnexion après inactivité. TEST : 2 minutes. Remettre 15 avant le commit final.
         InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
@@ -85,11 +109,11 @@ public partial class MainWindow : Window
         TextBlock? titre = null;
         bool groupeAUneEntree = false;
 
-        void FermerGroupe()     
+        void FermerGroupe()
         {
             if (titre != null)
                 titre.Visibility = groupeAUneEntree ? Visibility.Visible : Visibility.Collapsed;
-}
+        }
 
         foreach (var element in PanneauMenu.Children)
         {
