@@ -23,7 +23,8 @@ public static class DbConnectionFactory
     private static DateTime _hoteVerifieLeUtc;
     private static readonly TimeSpan DureeVerification = TimeSpan.FromSeconds(30);
 
-    private static string ConstruireChaine(ConfigBase c, string? hote = null, int? delaiSecondes = null)
+    // dedie = connexion réservée à un usage long (LISTEN) : hors du pool, avec surveillance du lien réseau
+    private static string ConstruireChaine(ConfigBase c, string? hote = null, int? delaiSecondes = null, bool dedie = false)
     {
         var b = new NpgsqlConnectionStringBuilder
         {
@@ -36,6 +37,15 @@ public static class DbConnectionFactory
             Timeout = delaiSecondes ?? 5,
             CommandTimeout = 30
         };
+
+        if (dedie)
+        {
+            b.Pooling = false;
+            b.TcpKeepAlive = true;
+            b.TcpKeepAliveTime = 30;
+            b.TcpKeepAliveInterval = 10;
+        }
+
         return b.ConnectionString;
     }
 
@@ -49,16 +59,29 @@ public static class DbConnectionFactory
         return cx;
     }
 
-    // Réservée aux opérations qui doivent écrire dans tous les pressings (création d'un pressing)
+    // Pour les opérations qui écrivent dans tous les pressings (création d'un pressing).
+    // Avant la connexion, personne n'est identifié (récupération de mot de passe, licence) : c'est permis.
+    // Une fois connecté, seul un SuperAdmin peut s'en servir.
     public static NpgsqlConnection CreerSuperAdmin()
     {
-        if (!Session.EstSuperAdmin)
+        if (Session.UtilisateurCourant != null && !Session.EstSuperAdmin)
             throw new UnauthorizedAccessException("Opération réservée au SuperAdmin.");
 
         var cx = OuvrirSurLeCluster();
         ContexteBase.AppliquerSuperAdmin(cx);
         return cx;
     }
+
+    // Usage interne seulement (messages système) : le code qui l'appelle filtre lui-même par destinataire
+    internal static NpgsqlConnection CreerSysteme()
+    {
+        var cx = OuvrirSurLeCluster();
+        ContexteBase.AppliquerSuperAdmin(cx);
+        return cx;
+    }
+
+    // Connexion dédiée à l'écoute LISTEN (S2-07) : hors du pool, jamais rendue
+    internal static NpgsqlConnection CreerEcoute() => OuvrirSurLeCluster(dedie: true);
 
     // Vrai si la machine est une copie en lecture seule (PostgreSQL en « recovery »)
     public static bool EstEnLectureSeule(NpgsqlConnection cx)
@@ -127,7 +150,7 @@ public static class DbConnectionFactory
 
     // ---------- Recherche de l'hôte ----------
 
-    private static NpgsqlConnection OuvrirSurLeCluster()
+    private static NpgsqlConnection OuvrirSurLeCluster(bool dedie = false)
     {
         var config = ConfigService.Obtenir();
 
@@ -161,7 +184,7 @@ public static class DbConnectionFactory
         for (int i = 0; i < candidats.Count; i++)
         {
             // Le premier essai garde le délai normal ; les suivants sont plus courts pour que la bascule reste rapide
-            var (cx, erreur) = Essayer(config, candidats[i], i == 0 ? 5 : 3);
+            var (cx, erreur) = Essayer(config, candidats[i], i == 0 ? 5 : 3, dedie);
             if (cx != null)
             {
                 lock (_verrou) _hoteActif = candidats[i];
@@ -201,12 +224,13 @@ public static class DbConnectionFactory
 
     // Retourne la connexion ouverte, ou (null, erreur) si la machine est injoignable,
     // ou (null, null) si elle est en lecture seule : on n'écrit jamais sur une copie
-    private static (NpgsqlConnection? cx, Exception? erreur) Essayer(ConfigBase config, string adresse, int delaiSecondes)
+    private static (NpgsqlConnection? cx, Exception? erreur) Essayer(
+        ConfigBase config, string adresse, int delaiSecondes, bool dedie)
     {
         NpgsqlConnection? cx = null;
         try
         {
-            cx = new NpgsqlConnection(ConstruireChaine(config, adresse, delaiSecondes));
+            cx = new NpgsqlConnection(ConstruireChaine(config, adresse, delaiSecondes, dedie));
             cx.Open();
 
             if (DoitVerifierLectureSeule(adresse))
