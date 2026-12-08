@@ -41,6 +41,11 @@ public class UtilisateursViewModel : ViewModelBase
     // La vue vide les PasswordBox quand ce signal arrive
     public event Action? EffacerMotsDePasse;
 
+    // La vue ouvre la fenêtre des codes de secours quand ce signal arrive (nom du compte, codes)
+    public event Action<string, List<string>>? CodesSecoursGeneres;
+
+    public bool PeutGererCodesSecours => Session.EstSuperAdmin;
+
     public Utilisateur? Selection
     {
         get => _selection;
@@ -87,6 +92,7 @@ public class UtilisateursViewModel : ViewModelBase
     public RelayCommand BasculerEtatCommand { get; }
     public RelayCommand ReinitialiserCommand { get; }
     public RelayCommand ChangerMonMotDePasseCommand { get; }
+    public RelayCommand GenererMesCodesCommand { get; }
 
     private readonly bool _autorise;
 
@@ -97,6 +103,7 @@ public class UtilisateursViewModel : ViewModelBase
         BasculerEtatCommand = new RelayCommand(_ => BasculerEtat());
         ReinitialiserCommand = new RelayCommand(_ => Reinitialiser());
         ChangerMonMotDePasseCommand = new RelayCommand(_ => ChangerMonMotDePasse());
+        GenererMesCodesCommand = new RelayCommand(_ => GenererMesCodes());
 
         // Écran sensible : on revérifie le droit d'accès (règle 8.7)
         _autorise = AuthService.PeutAcceder("Utilisateurs");
@@ -317,6 +324,7 @@ public class UtilisateursViewModel : ViewModelBase
             var id = UtilisateurRepository.Ajouter(u);
             ChargerListe(id);
             ToastService.Succes($"Compte « {login} » créé.");
+            if (u.Role == RoleUtilisateur.SuperAdmin) MontrerCodesSecours(id, u.Nom);
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")   // violation d'unicité
         {
@@ -522,6 +530,41 @@ public class UtilisateursViewModel : ViewModelBase
         {
             MessageErreur = MessageTechnique(ex);
         }
+    }
+
+    // Génère un lot et le montre UNE fois. Les codes ne sont jamais stockés en clair, ni journalisés.
+    private void MontrerCodesSecours(int utilisateurId, string nom)
+    {
+        try
+        {
+            var codes = CodeSecoursRepository.GenererLot(utilisateurId);
+            CodesSecoursGeneres?.Invoke(nom, codes);
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Les codes de secours n'ont pas pu être générés. Le super administrateur pourra les créer avec « Mes codes de secours ».";
+        }
+    }
+
+    // Le super administrateur connecté génère les codes de SON compte (jamais ceux d'un autre)
+    private void GenererMesCodes()
+    {
+        if (!_autorise) return;
+        MessageErreur = "";
+
+        var courant = Session.UtilisateurCourant;
+        if (courant == null || !Session.EstSuperAdmin)
+        {
+            MessageErreur = "Réservé au super administrateur.";
+            return;
+        }
+
+        if (!MessageService.Confirmer(
+                "Générer 8 nouveaux codes de secours ? Les anciens codes non utilisés ne fonctionneront plus.",
+                "Générer", danger: true))
+            return;
+
+        MontrerCodesSecours(courant.Id, courant.Nom);
     }
 
     // Vrai s'il reste au moins un autre SuperAdmin actif ; en cas d'erreur de lecture, on refuse par prudence

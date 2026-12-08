@@ -25,7 +25,15 @@ public partial class UtilisateursView : UserControl
             MdpNouveau.Clear();
             MdpConfirmation.Clear();
         };
+
+        // Les 8 codes de secours : affichés une seule fois, dans leur fenêtre
+        _vm.CodesSecoursGeneres += (nom, codes) =>
+        {
+            var fenetre = new CodesSecoursWindow(nom, codes) { Owner = System.Windows.Window.GetWindow(this) };
+            fenetre.ShowDialog();
+        };
     }
+
     private void Vue_Loaded(object sender, System.Windows.RoutedEventArgs e)
     {
         if (DataContext is Cintre.App.ViewModels.UtilisateursViewModel vm)

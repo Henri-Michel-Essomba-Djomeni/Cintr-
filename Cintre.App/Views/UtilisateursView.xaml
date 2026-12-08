@@ -147,6 +147,9 @@
 
 						<Button Content="Changer mon mot de passe" Style="{StaticResource BoutonSecondaire}"
                                 Margin="0,24,0,0" Command="{Binding ChangerMonMotDePasseCommand}"/>
+						<Button Content="Mes codes de secours" Style="{StaticResource BoutonSecondaire}"
+                                Margin="0,8,0,0" Command="{Binding GenererMesCodesCommand}"
+                                Visibility="{Binding PeutGererCodesSecours, Converter={StaticResource BoolVis}}"/>
 					</StackPanel>
 				</Border>
 
