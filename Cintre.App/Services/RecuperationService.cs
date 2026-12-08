@@ -15,6 +15,7 @@ public static class RecuperationService
     public const string MessageDemandeEnvoyee = "Si ce compte existe, votre administrateur a été prévenu.";
 
     // Crée une demande Ouverte si le compte existe et est actif. Ne dit jamais si le compte existe.
+    // Crée une demande Ouverte si le compte existe et est actif. Ne dit jamais si le compte existe.
     public static void DemanderRecuperation(string login)
     {
         if (string.IsNullOrWhiteSpace(login)) return;
@@ -26,12 +27,34 @@ public static class RecuperationService
         if (utilisateur.Role == RoleUtilisateur.SuperAdmin) return;
 
         RecuperationRepository.AnnulerDemandesEnCours(utilisateur.Id);
-        RecuperationRepository.CreerDemande(utilisateur.Id, utilisateur.PressingId);
+        var demandeId = RecuperationRepository.CreerDemande(utilisateur.Id, utilisateur.PressingId);
 
-        // TODO audit : ActionsAudit.RecuperationDemandee (sans aucun code), quand AuditService sera là
-        // TODO messagerie : ChatService.EnvoyerSysteme vers l'administrateur, quand S2-07 sera prête
+        NotifierLesAdministrateurs(utilisateur, demandeId);
+
+        // TODO audit : action RecuperationDemandee (sans aucun code), quand AuditService sera disponible
     }
 
+    // Message système dans la messagerie des administrateurs concernés.
+    // La demande est déjà enregistrée : une panne de messagerie ne doit jamais l'empêcher.
+    private static void NotifierLesAdministrateurs(Utilisateur demandeur, int demandeId)
+    {
+        try
+        {
+            var destinataires = RecuperationRepository.ObtenirDestinataires(demandeur);
+            if (destinataires.Count == 0) return;
+
+            // Jamais de code ni de mot de passe dans un message
+            var contenu = $"{demandeur.Nom} a oublié son mot de passe. " +
+                          "Ouvre « Récupérations » pour traiter sa demande.";
+
+            ChatService.EnvoyerSysteme(destinataires, contenu, TypeMessage.Alerte,
+                                       "recuperation", demandeId.ToString());
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(ex.ToString(), "TEST notification");
+        }
+    }
     // Génère un code à 6 chiffres. Le code en clair est retourné UNE seule fois et n'est jamais stocké.
     // Lève une InvalidOperationException avec un message affichable si la génération est refusée.
     public static string GenererCode(int demandeId, bool identiteVerifiee)
