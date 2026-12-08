@@ -105,7 +105,7 @@ public static class UtilisateurRepository
             });
     }
 
-    private static bool EmailValide(string? email)
+  public static bool EmailValide(string? email)
     {
         if (string.IsNullOrWhiteSpace(email)) return false;
         try
@@ -120,11 +120,17 @@ public static class UtilisateurRepository
     }
 
     // Nom, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
+    // Nom, e-mail, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
     public static void Modifier(Utilisateur u)
     {
         if (!AuthService.PeutGererRole(u.Role))
             throw new UnauthorizedAccessException("Tu n'as pas le droit d'attribuer ce rôle.");
         if (SansPortee) return;
+
+        if (u.Role == RoleUtilisateur.SuperAdmin && !EmailValide(u.Email))
+            throw new InvalidOperationException("L'adresse e-mail du super administrateur est obligatoire et doit être valide.");
+
+        string? email = string.IsNullOrWhiteSpace(u.Email) ? null : u.Email.Trim();
 
         using var cx = DbConnectionFactory.Creer();
 
@@ -132,14 +138,14 @@ public static class UtilisateurRepository
         {
             int? pressing = u.Role == RoleUtilisateur.SuperAdmin ? null : u.PressingId;
             cx.Execute(
-                "UPDATE utilisateur SET nom = @Nom, role = @Role, pressing_id = @PressingId WHERE id = @Id",
-                new { u.Nom, Role = u.Role.ToString(), PressingId = pressing, u.Id });
+                "UPDATE utilisateur SET nom = @Nom, email = @Email, role = @Role, pressing_id = @PressingId WHERE id = @Id",
+                new { u.Nom, Email = email, Role = u.Role.ToString(), PressingId = pressing, u.Id });
         }
         else
         {
             cx.Execute(
-                $"UPDATE utilisateur SET nom = @Nom, role = @Role WHERE id = @Id AND {Portee}",
-                new { u.Nom, Role = u.Role.ToString(), u.Id, pressingCourant = Session.PressingCourantId });
+                $"UPDATE utilisateur SET nom = @Nom, email = @Email, role = @Role WHERE id = @Id AND {Portee}",
+                new { u.Nom, Email = email, Role = u.Role.ToString(), u.Id, pressingCourant = Session.PressingCourantId });
         }
     }
 

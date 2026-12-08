@@ -18,7 +18,7 @@ public class UtilisateursViewModel : ViewModelBase
     private bool _sansUtilisateur;
     private bool _peutEditer = true;
     private bool _pressingModifiable;
-    private string _nom = "", _login = "";
+    private string _nom = "", _login = "", _email = "";
     private RoleUtilisateur _role = RoleUtilisateur.Operateur;
     private Pressing? _pressingChoisi;
     private string _texteBasculer = "Désactiver";
@@ -67,6 +67,7 @@ public class UtilisateursViewModel : ViewModelBase
 
     public string Nom { get => _nom; set => SetProperty(ref _nom, value); }
     public string Login { get => _login; set => SetProperty(ref _login, value); }
+    public string Email { get => _email; set => SetProperty(ref _email, value); }
 
     public RoleUtilisateur Role
     {
@@ -186,6 +187,7 @@ public class UtilisateursViewModel : ViewModelBase
             PeutEditer = true;
             Nom = "";
             Login = "";
+            Email = "";
             Role = RoleUtilisateur.Operateur;
             PressingChoisi = PressingParId(Session.PressingCourantId);   // pressing déjà choisi dans le menu
             PressingModifiable = Session.EstSuperAdmin;
@@ -199,6 +201,7 @@ public class UtilisateursViewModel : ViewModelBase
             PeutEditer = AuthService.PeutGererRole(u.Role);
             Nom = u.Nom;
             Login = u.Login;
+            Email = u.Email ?? "";
             Role = u.Role;
             PressingChoisi = PressingParId(u.PressingId);
             // Le pressing d'un compte existant ne change que pour un SuperAdmin qu'on rétrograde
@@ -234,6 +237,24 @@ public class UtilisateursViewModel : ViewModelBase
             Modifier();
     }
 
+    // Vrai (et message affiché) si l'e-mail est refusé. Obligatoire pour un super administrateur.
+    private bool EmailRefuse()
+    {
+        var email = (Email ?? "").Trim();
+
+        if (Role == RoleUtilisateur.SuperAdmin && email.Length == 0)
+        {
+            MessageErreur = "L'adresse e-mail est obligatoire pour un super administrateur : elle sert à récupérer son compte.";
+            return true;
+        }
+        if (email.Length > 0 && !UtilisateurRepository.EmailValide(email))
+        {
+            MessageErreur = "L'adresse e-mail n'est pas valide.";
+            return true;
+        }
+        return false;
+    }
+
     private void Creer()
     {
         var login = Login.Trim();
@@ -252,6 +273,7 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "Tu n'as pas le droit de créer ce rôle.";
             return;
         }
+        if (EmailRefuse()) return;
 
         // Un SuperAdmin n'a pas de pressing ; le SuperAdmin choisit celui des autres comptes ;
         // un Admin crée dans le sien
@@ -283,6 +305,7 @@ public class UtilisateursViewModel : ViewModelBase
         {
             Nom = Nom.Trim(),
             Login = login,
+            Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
             MotDePasseHash = AuthService.Hacher(MotDePasseForm),   // jamais le mot de passe en clair
             Role = Role,
             Actif = true,
@@ -316,6 +339,7 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
             return;
         }
+        if (EmailRefuse()) return;
 
         // Interdit de rétrograder son propre compte
         if (courant != null && courant.Id == _idEnEdition && Role != courant.Role)
@@ -361,6 +385,7 @@ public class UtilisateursViewModel : ViewModelBase
             {
                 Id = _idEnEdition,
                 Nom = Nom.Trim(),
+                Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
                 Role = Role,
                 PressingId = pressingId
             });
