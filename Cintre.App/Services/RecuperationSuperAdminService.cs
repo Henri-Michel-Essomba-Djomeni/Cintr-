@@ -113,4 +113,27 @@ public static class RecuperationSuperAdminService
             ? (true, "Mot de passe changé. Tu peux te connecter.")
             : (false, "Ce code n'est plus valable. Demande-en un nouveau.");
     }
+    // Dernier recours : un code de secours à usage unique. Les règles du nouveau mot de passe sont
+    // vérifiées AVANT de consommer le code : une faute de frappe ne doit pas brûler un code.
+    public static (bool ok, string message) ValiderCodeSecours(string login, string code, string nouveauMotDePasse)
+    {
+        const string Generique = "Code de secours incorrect ou déjà utilisé.";
+
+        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(code))
+            return (false, Generique);
+
+        var utilisateur = UtilisateurRepository.ObtenirParLogin(login.Trim());
+        if (utilisateur == null || !utilisateur.Actif || utilisateur.Role != RoleUtilisateur.SuperAdmin)
+            return (false, Generique);
+
+        if ((nouveauMotDePasse ?? "").Length < LongueurMinMotDePasse)
+            return (false, $"Le mot de passe doit faire au moins {LongueurMinMotDePasse} caractères.");
+        if (BCrypt.Net.BCrypt.Verify(nouveauMotDePasse, utilisateur.MotDePasseHash))
+            return (false, "Le nouveau mot de passe doit être différent de l'ancien.");
+
+        var nouveauHash = BCrypt.Net.BCrypt.HashPassword(nouveauMotDePasse);
+        return CodeSecoursRepository.ConsommerEtChangerMotDePasse(login.Trim(), code, nouveauHash)
+            ? (true, "Mot de passe changé. Tu peux te connecter.")
+            : (false, Generique);
+    }
 }

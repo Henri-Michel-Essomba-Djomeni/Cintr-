@@ -96,4 +96,55 @@ public static class CodeSecoursRepository
 
         return false;
     }
+    private sealed class LigneCodeCompte
+    {
+        public int Id { get; set; }
+        public int UtilisateurId { get; set; }
+        public string CodeHash { get; set; } = "";
+    }
+
+    // Une seule transaction : le code est consommé ET le mot de passe change, ou rien ne change.
+    public static bool ConsommerEtChangerMotDePasse(string login, string code, string nouveauHash)
+    {
+        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(code)) return false;
+
+        var propre = Normaliser(code);
+        if (propre.Length != Longueur) return false;
+
+        using var cx = Ouvrir();
+
+        var libres = cx.Query<LigneCodeCompte>(@"
+            SELECT c.id AS Id, c.utilisateur_id AS UtilisateurId, c.code_hash AS CodeHash
+            FROM code_secours c
+            JOIN utilisateur u ON u.id = c.utilisateur_id
+            WHERE u.login = @login AND u.actif AND u.role = 'SuperAdmin'
+              AND c.utilise_le IS NULL",
+            new { login = login.Trim() }).ToList();
+
+        var trouve = libres.FirstOrDefault(l => BCrypt.Net.BCrypt.Verify(propre, l.CodeHash));
+        if (trouve == null) return false;
+
+        using var tx = cx.BeginTransaction();
+
+        // IS NULL : impossible d'utiliser deux fois le même code
+        var lignes = cx.Execute(
+            "UPDATE code_secours SET utilise_le = NOW() WHERE id = @id AND utilise_le IS NULL",
+            new { id = trouve.Id }, tx);
+        if (lignes == 0)
+        {
+            tx.Rollback();
+            return false;
+        }
+
+        // Un compte récupéré est aussi déverrouillé
+        cx.Execute(@"
+            UPDATE utilisateur
+            SET mot_de_passe_hash = @nouveauHash, doit_changer_mdp = FALSE,
+                tentatives_echec = 0, verrouille_jusqua = NULL
+            WHERE id = @utilisateurId",
+            new { nouveauHash, utilisateurId = trouve.UtilisateurId }, tx);
+
+        tx.Commit();
+        return true;
+    }
 }
