@@ -81,16 +81,42 @@ public static class UtilisateurRepository
             u.PressingId = null;
         else if (!Session.EstSuperAdmin)
             u.PressingId = Session.PressingCourantId;
-
         if (u.Role != RoleUtilisateur.SuperAdmin && u.PressingId == null)
             throw new InvalidOperationException("Choisis d'abord un pressing.");
 
+        // Sans e-mail, un super administrateur ne pourrait pas récupérer son compte
+        if (u.Role == RoleUtilisateur.SuperAdmin && !EmailValide(u.Email))
+            throw new InvalidOperationException("L'adresse e-mail du super administrateur est obligatoire et doit être valide.");
+
         using var cx = DbConnectionFactory.Creer();
         return cx.ExecuteScalar<int>(@"
-            INSERT INTO utilisateur (nom, login, mot_de_passe_hash, role, actif, pressing_id)
-            VALUES (@Nom, @Login, @MotDePasseHash, @Role, @Actif, @PressingId)
+            INSERT INTO utilisateur (nom, login, mot_de_passe_hash, role, actif, pressing_id, email)
+            VALUES (@Nom, @Login, @MotDePasseHash, @Role, @Actif, @PressingId, @Email)
             RETURNING id",
-            new { u.Nom, u.Login, u.MotDePasseHash, Role = u.Role.ToString(), u.Actif, u.PressingId });
+            new
+            {
+                u.Nom,
+                u.Login,
+                u.MotDePasseHash,
+                Role = u.Role.ToString(),
+                u.Actif,
+                u.PressingId,
+                Email = string.IsNullOrWhiteSpace(u.Email) ? null : u.Email.Trim()
+            });
+    }
+
+    private static bool EmailValide(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        try
+        {
+            var adresse = new System.Net.Mail.MailAddress(email.Trim());
+            return adresse.Address == email.Trim();
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     // Nom, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
