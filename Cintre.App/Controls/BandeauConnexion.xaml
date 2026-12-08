@@ -7,6 +7,9 @@
             <Button x:Name="BoutonReessayer" DockPanel.Dock="Right" Content="Réessayer"
                     Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
                     Click="Reessayer_Click"/>
+            <Button x:Name="BoutonJouer" DockPanel.Dock="Right" Content="Jouer en attendant"
+                    Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
+                    Click="Jouer_Click"/>
             <TextBlock x:Name="Message" Foreground="White" FontWeight="SemiBold"
                        VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
