@@ -8,4 +8,8 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Cintre.App\Models\SetupConfig.cs" Link="SetupConfig.cs" />
+  </ItemGroup>
+
 </Project>
