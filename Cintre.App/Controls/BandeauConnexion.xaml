@@ -2,5 +2,13 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Visibility="Collapsed">
-    <!-- Emplacement réservé : Hugo (S2-27) y met le bandeau de connexion -->
+    <Border x:Name="Zone" Padding="16,10">
+        <DockPanel>
+            <Button x:Name="BoutonReessayer" DockPanel.Dock="Right" Content="Réessayer"
+                    Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
+                    Click="Reessayer_Click"/>
+            <TextBlock x:Name="Message" Foreground="White" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+    </Border>
 </UserControl>
