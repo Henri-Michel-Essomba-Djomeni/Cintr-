@@ -31,6 +31,9 @@ public partial class App : Application
         // Déclare cette machine dans le registre du cluster et signale qu'elle est vivante (S2-19)
         MachineRegistryService.Demarrer();
 
+        AgentHaService.Demarrer();
+        Exit += (_, _) => AgentHaService.Arreter();
+
         // À partir d'ici, plus aucun accès sans utilisateur connecté
         Session.ConnexionObligatoire = true;
 
