@@ -259,6 +259,23 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "L'adresse e-mail n'est pas valide.";
             return true;
         }
+        if (Role == RoleUtilisateur.SuperAdmin && email.Length > 0)
+        {
+            try
+            {
+                // _idEnEdition vaut 0 pour un nouveau compte : on s'exclut soi-même quand on modifie
+                if (UtilisateurRepository.EmailDejaUtilisePourSuperAdmin(email, _idEnEdition))
+                {
+                    MessageErreur = "Cette adresse e-mail est déjà utilisée par un autre super administrateur.";
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageErreur = MessageTechnique(ex);
+                return true;
+            }
+        }
         return false;
     }
 

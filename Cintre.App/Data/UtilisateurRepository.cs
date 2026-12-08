@@ -118,6 +118,16 @@ public static class UtilisateurRepository
             return false;
         }
     }
+    // Vrai si un AUTRE super administrateur utilise déjà cette adresse (majuscules ignorées)
+    public static bool EmailDejaUtilisePourSuperAdmin(string email, int idExclu = 0)
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.ExecuteScalar<bool>(@"
+            SELECT EXISTS (SELECT 1 FROM utilisateur
+                           WHERE role = 'SuperAdmin' AND id <> @idExclu
+                             AND LOWER(email) = LOWER(@email))",
+            new { email = email.Trim(), idExclu });
+    }
 
     // Nom, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
     // Nom, e-mail, rôle et (SuperAdmin seulement) pressing. Le login ne change jamais.
