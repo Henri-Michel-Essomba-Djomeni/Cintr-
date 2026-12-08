@@ -202,7 +202,7 @@ public static class AgentHaService
             {
                 etat.Lsn = cx.ExecuteScalar<string?>("SELECT pg_last_wal_replay_lsn()::text");
                 etat.RetardOctets = cx.ExecuteScalar<long?>(
-                    "SELECT pg_wal_lsn_diff(pg_last_wal_received_lsn(), pg_last_wal_replay_lsn())::bigint");
+                    "SELECT pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn())::bigint");
             }
             else
             {

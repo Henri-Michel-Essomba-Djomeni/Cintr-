@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Cintre.App.Models;
 using Dapper;
 
@@ -6,9 +7,6 @@ namespace Cintre.App.Services;
 
 public static class ReplicationService
 {
-    private static readonly object _verrouReplication = new();
-    private static string? _motDePasseReplicatorDerniereGeneration;
-
     // Script PowerShell administrateur pour la machine principale ; jamais exécuté par Cintré
     public static string GenererScriptPrincipal(string reseauAutorise)
     {
@@ -21,12 +19,7 @@ public static class ReplicationService
             || reseau.Contains('$') || reseau.Contains('"') || reseau.Contains('\'') || reseau.Contains('`'))
             throw new ArgumentException("Réseau autorisé invalide.", nameof(reseauAutorise));
 
-        string motDePasseReplicator;
-        lock (_verrouReplication)
-        {
-            motDePasseReplicator = NouveauMotDePasseReplicator();   // aléatoire à chaque génération, jamais journalisé
-            _motDePasseReplicatorDerniereGeneration = motDePasseReplicator;
-        }
+        string motDePasseReplicator = NouveauMotDePasseReplicator();   // dérivé du jeton commun, jamais journalisé
 
         return $$"""
 #Requires -RunAsAdministrator
@@ -89,14 +82,7 @@ Restart-Service -Name $service -Force
         string adresse = adressePrincipale.Trim();
         string machine = nomMachine.Trim();
         string slot = NomSlotReplication(machine);
-
-        string motDePasseReplicator;
-        lock (_verrouReplication)
-        {
-            // Si la machine principale vient d'être préparée, le secours reprend le mot de passe du rôle replicator
-            motDePasseReplicator = _motDePasseReplicatorDerniereGeneration ?? NouveauMotDePasseReplicator();
-            _motDePasseReplicatorDerniereGeneration = null;   // ne pas conserver le secret inutilement
-        }
+        string motDePasseReplicator = NouveauMotDePasseReplicator();   // même dérivation sur toutes les machines
 
         return $$"""
 #Requires -RunAsAdministrator
@@ -147,7 +133,7 @@ try {
             if (enRecuperation)
             {
                 etat.RetardOctets = cx.ExecuteScalar<long?>(
-                    "SELECT pg_wal_lsn_diff(w.latest_end_lsn, pg_last_wal_replay_lsn())::bigint FROM pg_stat_wal_receiver w");
+                    "SELECT pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn())::bigint");
 
                 string? statut = cx.ExecuteScalar<string?>("SELECT status FROM pg_stat_wal_receiver");
                 string? expediteur = cx.ExecuteScalar<string?>("SELECT sender_host FROM pg_stat_wal_receiver");
@@ -192,7 +178,12 @@ try {
     // ---------- Outils internes ----------
 
     private static string NouveauMotDePasseReplicator()
-        => Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+    {
+        byte[] cle = Encoding.UTF8.GetBytes(ClusterConfig.Charger().Jeton);
+        byte[] message = Encoding.UTF8.GetBytes("cintre-replicator-v1");
+        byte[] derive = HMACSHA256.HashData(cle, message);
+        return Convert.ToHexString(derive).ToLowerInvariant();   // 64 caractères, jamais journalisé
+    }
 
     private static string NomSlotReplication(string nomMachine)
     {
