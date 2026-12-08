@@ -50,10 +50,12 @@ public static class RecuperationService
             ChatService.EnvoyerSysteme(destinataires, contenu, TypeMessage.Alerte,
                                        "recuperation", demandeId.ToString());
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            System.Windows.MessageBox.Show(ex.ToString(), "TEST notification");
+            // Pas de message à l'utilisateur : il ne doit pas savoir que la messagerie a échoué.
+            // Cette erreur sera journalisée quand l'audit sera disponible.
         }
+
     }
     // Génère un code à 6 chiffres. Le code en clair est retourné UNE seule fois et n'est jamais stocké.
     // Lève une InvalidOperationException avec un message affichable si la génération est refusée.
