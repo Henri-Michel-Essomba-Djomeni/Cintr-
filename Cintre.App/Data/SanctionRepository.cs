@@ -81,16 +81,21 @@ public static class SanctionRepository
     // L'administrateur (ou le super administrateur) valide ou annule, avec un commentaire.
     // TODO S2-37 : remplir decidee_par avec l'utilisateur connecté au moment du clic
     // (je te donnerai la ligne quand tu m'auras montré comment AuthService expose l'utilisateur courant).
+    // L'administrateur (ou le super administrateur) valide ou annule, avec un commentaire.
+    // On enregistre qui a décidé. Une sanction déjà décidée ne peut plus changer.
     public static void Decider(int id, bool valider, string commentaire)
     {
+        var decideur = Session.UtilisateurCourant?.Id;
+
         using var cx = Ouvrir();
         cx.Execute(@"
             UPDATE sanction
             SET statut = @statut,
+                decidee_par = @decideePar,
                 decidee_le = NOW(),
                 commentaire = @commentaire
-            WHERE id = @id",
-            new { id, statut = valider ? "Validee" : "Annulee", commentaire });
+            WHERE id = @id AND statut = 'Proposee'",
+            new { id, statut = valider ? "Validee" : "Annulee", decideePar = decideur, commentaire });
     }
 
     // Lit le réglage « Sanction après 3 oublis » (table parametre).
