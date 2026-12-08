@@ -16,13 +16,25 @@ public static class AuthService
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(motDePasse))
             return null;
 
+        // Compte verrouillé après trop d'échecs (S2-36) : même le bon mot de passe est refusé
+        var (verrouille, reste) = SecuriteCompteService.EstVerrouille(login);
+        if (verrouille)
+        {
+            MessageEchec = SecuriteCompteService.MessageVerrouillage(reste);
+            return null;
+        }
+
         var user = UtilisateurRepository.ObtenirParLogin(login.Trim());
 
         // Même résultat pour "inconnu", "désactivé" et "mauvais mot de passe"
         if (user == null || !user.Actif)
             return null;
+
         if (!Verifier(motDePasse, user.MotDePasseHash))
+        {
+            SecuriteCompteService.EnregistrerEchec(login);   // un seul échec compté, et seulement ici
             return null;
+        }
 
         var pressing = UtilisateurRepository.ObtenirPressingDeUtilisateur(user.Id);
 
@@ -30,12 +42,16 @@ public static class AuthService
         {
             if (pressing == null)
                 return null;   // compte rattaché à aucun pressing
+
             if (!pressing.Actif)
             {
                 MessageEchec = "Ce pressing est désactivé. Contactez le super administrateur.";
                 return null;
             }
         }
+
+        // Connexion réussie : le compteur d'échecs repart de zéro
+        SecuriteCompteService.Reinitialiser(login);
 
         Session.Ouvrir(user, pressing);
 

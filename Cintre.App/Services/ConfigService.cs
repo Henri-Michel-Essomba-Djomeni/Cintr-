@@ -54,6 +54,9 @@ public static class ConfigService
         var racine = LireRacine();
         racine["Database"] = JsonSerializer.SerializeToNode(c, _options);
         File.WriteAllText(_chemin, racine.ToJsonString(_options));
+        // Une installation à un seul serveur garde sa carte du cluster à jour
+        try { ClusterConfig.SynchroniserAvecConfig(c.Host); }
+        catch (Exception) { /* la carte ne doit jamais empêcher d'enregistrer la configuration */ }
     }
 
     // ---------- Section Email ----------
