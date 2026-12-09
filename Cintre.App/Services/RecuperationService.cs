@@ -28,7 +28,7 @@ public static class RecuperationService
         RecuperationRepository.AnnulerDemandesEnCours(utilisateur.Id);
         RecuperationRepository.CreerDemande(utilisateur.Id, utilisateur.PressingId);
 
-        // TODO audit : ActionsAudit.RecuperationDemandee (sans aucun code), quand AuditService sera là
+        AuditService.JournaliserPour(utilisateur.PressingId, utilisateur.Id, utilisateur.Nom, ActionsAudit.RecuperationDemandee, "Utilisateur", utilisateur.Id.ToString());
         // TODO messagerie : ChatService.EnvoyerSysteme vers l'administrateur, quand S2-07 sera prête
     }
 
@@ -61,7 +61,7 @@ public static class RecuperationService
         if (!RecuperationRepository.EnregistrerCode(demandeId, hash, traitant.Id, DureeCodeMinutes))
             throw new InvalidOperationException("Cette demande n'est plus en cours.");
 
-        // TODO audit : ActionsAudit.CodeGenere (jamais le code dans les détails)
+        AuditService.Journaliser(ActionsAudit.CodeGenere, "Recuperation", demandeId.ToString());
         return code;
     }
 

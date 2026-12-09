@@ -30,8 +30,7 @@ public static class SanctionService
 
             SanctionRepository.Creer(utilisateurId, pressingId.Value, montantPropose);
 
-            // TODO audit : AuditService.Journaliser("SanctionProposee", "sanction", ...)
-            //   quand S2-29 (Hugo) sera fusionné.
+            AuditService.JournaliserPour(pressingId, null, "Système", "SanctionProposee", "Utilisateur", utilisateurId.ToString(), new { montant = montantPropose });
             // TODO messagerie : prévenir l'administrateur (ChatService.EnvoyerSysteme)
             //   quand S2-07 sera fusionné. En attendant, la sanction apparaît dans la
             //   liste « À décider » de l'onglet Sanctions de UtilisateursView (S2-37).

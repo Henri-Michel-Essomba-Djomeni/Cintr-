@@ -57,7 +57,7 @@ public static class RecuperationSuperAdminService
             return (false, message + " Tu peux utiliser un code de secours.");
         }
 
-        // TODO audit : ActionsAudit.RecuperationDemandee (sans le code), quand AuditService sera là
+        AuditService.JournaliserPour(utilisateur.PressingId, utilisateur.Id, utilisateur.Nom, ActionsAudit.RecuperationDemandee, "Utilisateur", utilisateur.Id.ToString());
         return (true, MessageEnvoye);
     }
 
