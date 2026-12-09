@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="Cintre.App.Views.RetraitView"
+<UserControl x:Class="Cintre.App.Views.RetraitView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Cintre.App.Controls">
@@ -48,6 +48,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="ChampTicket" Style="{StaticResource ChampTexte}"
                          FontSize="18" CharacterCasing="Upper"
@@ -59,6 +60,18 @@
                 <Button Grid.Column="1" Content="Rechercher" Margin="12,0,0,0"
                         Style="{StaticResource BoutonPrimaire}"
                         Command="{Binding RechercherCommand}"/>
+
+                <!-- Bouton « Utiliser mon téléphone » avec point vert quand un téléphone est connecté -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0"
+                            VerticalAlignment="Center">
+                    <Button Content="Utiliser mon téléphone"
+                            Style="{StaticResource BoutonSecondaire}"
+                            Command="{Binding JumelerCommand}"/>
+                    <Ellipse Width="10" Height="10" Fill="{StaticResource SuccesBrush}"
+                             Margin="8,0,0,0" VerticalAlignment="Center"
+                             ToolTip="Téléphone connecté"
+                             Visibility="{Binding TelephoneEstConnecte, Converter={StaticResource BoolVis}}"/>
+                </StackPanel>
             </Grid>
 
             <TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreur}"
