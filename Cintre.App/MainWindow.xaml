@@ -120,6 +120,7 @@
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Machines" Tag="Machines" Click="Menu_Click" helpers:Icone.Geometrie="{StaticResource IconDashboard}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Modèles de messages" Tag="ModelesMessages" Click="Menu_Click" helpers:Icone.Geometrie="{StaticResource IconInfo}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Licence" Tag="Licence" Click="Menu_Click" helpers:Icone.Geometrie="{StaticResource IconInfo}"/>
+                        <RadioButton Style="{StaticResource ItemMenu}" Content="Jeu" Tag="Jeu" Click="Menu_Click" helpers:Icone.Geometrie="{StaticResource IconCintre}"/>
                         <RadioButton Style="{StaticResource ItemMenu}" Content="Paramètres" Tag="Parametres" Click="Menu_Click" helpers:Icone.Geometrie="{StaticResource IconParametres}"/>
                         <RadioButton x:Name="MenuPressings" Style="{StaticResource ItemMenu}" Content="Pressings" Tag="Pressings" Click="Menu_Click" Visibility="Collapsed" helpers:Icone.Geometrie="{StaticResource IconPressings}"/>
                     </StackPanel>
