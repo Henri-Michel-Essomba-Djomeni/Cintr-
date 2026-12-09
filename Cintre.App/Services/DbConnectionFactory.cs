@@ -83,6 +83,26 @@ public static class DbConnectionFactory
     // Connexion dédiée à l'écoute LISTEN (S2-07) : hors du pool, jamais rendue
     internal static NpgsqlConnection CreerEcoute() => OuvrirSurLeCluster(dedie: true);
 
+    // Connexion directe à la base locale de cette machine, sans suivre la carte du cluster (agent HA, S2-10)
+    internal static NpgsqlConnection CreerLocale()
+    {
+        var c = ConfigService.Obtenir();
+        var b = new NpgsqlConnectionStringBuilder
+        {
+            Host = "localhost",
+            Port = c.Port,
+            Database = c.Base,
+            Username = c.Utilisateur,
+            Password = c.MotDePasse,
+            Timeout = 1,    // la réponse ne doit jamais pendre si PostgreSQL est arrêté
+            CommandTimeout = 5
+        };
+
+        var cx = new NpgsqlConnection(b.ConnectionString);
+        cx.Open();
+        return cx;
+    }
+
     // Vrai si la machine est une copie en lecture seule (PostgreSQL en « recovery »)
     public static bool EstEnLectureSeule(NpgsqlConnection cx)
         => cx.ExecuteScalar<bool>("SELECT pg_is_in_recovery()");
