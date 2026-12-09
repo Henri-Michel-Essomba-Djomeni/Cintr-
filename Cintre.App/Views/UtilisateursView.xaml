@@ -97,6 +97,11 @@
 						<TextBox Style="{StaticResource ChampTexte}" IsEnabled="{Binding NouveauCompte}"
                                  Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}"/>
 
+						<TextBlock Text="E-mail (obligatoire pour un super administrateur)"
+                                   Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
+						<TextBox Style="{StaticResource ChampTexte}"
+                                 Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+
 						<TextBlock Text="Rôle" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
 						<ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" MinHeight="40"/>
 
@@ -142,6 +147,9 @@
 
 						<Button Content="Changer mon mot de passe" Style="{StaticResource BoutonSecondaire}"
                                 Margin="0,24,0,0" Command="{Binding ChangerMonMotDePasseCommand}"/>
+						<Button Content="Mes codes de secours" Style="{StaticResource BoutonSecondaire}"
+                                Margin="0,8,0,0" Command="{Binding GenererMesCodesCommand}"
+                                Visibility="{Binding PeutGererCodesSecours, Converter={StaticResource BoolVis}}"/>
 					</StackPanel>
 				</Border>
 

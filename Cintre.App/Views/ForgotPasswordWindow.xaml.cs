@@ -36,6 +36,22 @@ public partial class ForgotPasswordWindow : Window
         };
         MdpConfirmation.PasswordChanged += (_, _) => _vm.ConfirmationMotDePasse = MdpConfirmation.Password;
 
+        // Mêmes propriétés pour le panneau du super administrateur : un seul panneau est visible à la fois
+        MdpSaNouveau.PasswordChanged += (_, _) =>
+        {
+            _vm.NouveauMotDePasse = MdpSaNouveau.Password;
+            _vm.MettreAJourForce();
+        };
+        MdpSaConfirmation.PasswordChanged += (_, _) => _vm.ConfirmationMotDePasse = MdpSaConfirmation.Password;
+
+        _vm.EffacerMotsDePasse += () =>
+        {
+            MdpNouveau.Clear();
+            MdpConfirmation.Clear();
+            MdpSaNouveau.Clear();
+            MdpSaConfirmation.Clear();
+        };
+
         _vm.EtapeChangee += AnimerEtape;
         _vm.Termine += Close;               // après la coche verte, on revient à la connexion
         Closed += (_, _) => _vm.Arreter();
@@ -100,7 +116,10 @@ public partial class ForgotPasswordWindow : Window
     // Petite animation d'apparition à chaque changement d'étape
     private void AnimerEtape()
     {
-        var panneau = _vm.EstEtape1 ? PanneauEtape1 : _vm.EstEtape2 ? PanneauEtape2 : PanneauSucces;
+        var panneau = _vm.EstEtape1 ? PanneauEtape1
+                    : _vm.EstEtape2 ? PanneauEtape2
+                    : _vm.EstModeSuperAdmin ? PanneauSuperAdmin
+                    : PanneauSucces;
         panneau.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
 
         if (_vm.EstEtape2)

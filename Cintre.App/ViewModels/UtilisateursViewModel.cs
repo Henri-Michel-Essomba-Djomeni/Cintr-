@@ -18,7 +18,7 @@ public class UtilisateursViewModel : ViewModelBase
     private bool _sansUtilisateur;
     private bool _peutEditer = true;
     private bool _pressingModifiable;
-    private string _nom = "", _login = "";
+    private string _nom = "", _login = "", _email = "";
     private RoleUtilisateur _role = RoleUtilisateur.Operateur;
     private Pressing? _pressingChoisi;
     private string _texteBasculer = "Désactiver";
@@ -40,6 +40,11 @@ public class UtilisateursViewModel : ViewModelBase
 
     // La vue vide les PasswordBox quand ce signal arrive
     public event Action? EffacerMotsDePasse;
+
+    // La vue ouvre la fenêtre des codes de secours quand ce signal arrive (nom du compte, codes)
+    public event Action<string, List<string>>? CodesSecoursGeneres;
+
+    public bool PeutGererCodesSecours => Session.EstSuperAdmin;
 
     public Utilisateur? Selection
     {
@@ -67,6 +72,7 @@ public class UtilisateursViewModel : ViewModelBase
 
     public string Nom { get => _nom; set => SetProperty(ref _nom, value); }
     public string Login { get => _login; set => SetProperty(ref _login, value); }
+    public string Email { get => _email; set => SetProperty(ref _email, value); }
 
     public RoleUtilisateur Role
     {
@@ -86,6 +92,7 @@ public class UtilisateursViewModel : ViewModelBase
     public RelayCommand BasculerEtatCommand { get; }
     public RelayCommand ReinitialiserCommand { get; }
     public RelayCommand ChangerMonMotDePasseCommand { get; }
+    public RelayCommand GenererMesCodesCommand { get; }
 
     private readonly bool _autorise;
 
@@ -96,6 +103,7 @@ public class UtilisateursViewModel : ViewModelBase
         BasculerEtatCommand = new RelayCommand(_ => BasculerEtat());
         ReinitialiserCommand = new RelayCommand(_ => Reinitialiser());
         ChangerMonMotDePasseCommand = new RelayCommand(_ => ChangerMonMotDePasse());
+        GenererMesCodesCommand = new RelayCommand(_ => GenererMesCodes());
 
         // Écran sensible : on revérifie le droit d'accès (règle 8.7)
         _autorise = AuthService.PeutAcceder("Utilisateurs");
@@ -186,6 +194,7 @@ public class UtilisateursViewModel : ViewModelBase
             PeutEditer = true;
             Nom = "";
             Login = "";
+            Email = "";
             Role = RoleUtilisateur.Operateur;
             PressingChoisi = PressingParId(Session.PressingCourantId);   // pressing déjà choisi dans le menu
             PressingModifiable = Session.EstSuperAdmin;
@@ -199,6 +208,7 @@ public class UtilisateursViewModel : ViewModelBase
             PeutEditer = AuthService.PeutGererRole(u.Role);
             Nom = u.Nom;
             Login = u.Login;
+            Email = u.Email ?? "";
             Role = u.Role;
             PressingChoisi = PressingParId(u.PressingId);
             // Le pressing d'un compte existant ne change que pour un SuperAdmin qu'on rétrograde
@@ -234,6 +244,41 @@ public class UtilisateursViewModel : ViewModelBase
             Modifier();
     }
 
+    // Vrai (et message affiché) si l'e-mail est refusé. Obligatoire pour un super administrateur.
+    private bool EmailRefuse()
+    {
+        var email = (Email ?? "").Trim();
+
+        if (Role == RoleUtilisateur.SuperAdmin && email.Length == 0)
+        {
+            MessageErreur = "L'adresse e-mail est obligatoire pour un super administrateur : elle sert à récupérer son compte.";
+            return true;
+        }
+        if (email.Length > 0 && !UtilisateurRepository.EmailValide(email))
+        {
+            MessageErreur = "L'adresse e-mail n'est pas valide.";
+            return true;
+        }
+        if (Role == RoleUtilisateur.SuperAdmin && email.Length > 0)
+        {
+            try
+            {
+                // _idEnEdition vaut 0 pour un nouveau compte : on s'exclut soi-même quand on modifie
+                if (UtilisateurRepository.EmailDejaUtilisePourSuperAdmin(email, _idEnEdition))
+                {
+                    MessageErreur = "Cette adresse e-mail est déjà utilisée par un autre super administrateur.";
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageErreur = MessageTechnique(ex);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void Creer()
     {
         var login = Login.Trim();
@@ -252,6 +297,7 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "Tu n'as pas le droit de créer ce rôle.";
             return;
         }
+        if (EmailRefuse()) return;
 
         // Un SuperAdmin n'a pas de pressing ; le SuperAdmin choisit celui des autres comptes ;
         // un Admin crée dans le sien
@@ -283,6 +329,7 @@ public class UtilisateursViewModel : ViewModelBase
         {
             Nom = Nom.Trim(),
             Login = login,
+            Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
             MotDePasseHash = AuthService.Hacher(MotDePasseForm),   // jamais le mot de passe en clair
             Role = Role,
             Actif = true,
@@ -294,6 +341,7 @@ public class UtilisateursViewModel : ViewModelBase
             var id = UtilisateurRepository.Ajouter(u);
             ChargerListe(id);
             ToastService.Succes($"Compte « {login} » créé.");
+            if (u.Role == RoleUtilisateur.SuperAdmin) MontrerCodesSecours(id, u.Nom);
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")   // violation d'unicité
         {
@@ -316,6 +364,7 @@ public class UtilisateursViewModel : ViewModelBase
             MessageErreur = "Tu n'as pas le droit de modifier ce compte.";
             return;
         }
+        if (EmailRefuse()) return;
 
         // Interdit de rétrograder son propre compte
         if (courant != null && courant.Id == _idEnEdition && Role != courant.Role)
@@ -361,6 +410,7 @@ public class UtilisateursViewModel : ViewModelBase
             {
                 Id = _idEnEdition,
                 Nom = Nom.Trim(),
+                Email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim(),
                 Role = Role,
                 PressingId = pressingId
             });
@@ -497,6 +547,41 @@ public class UtilisateursViewModel : ViewModelBase
         {
             MessageErreur = MessageTechnique(ex);
         }
+    }
+
+    // Génère un lot et le montre UNE fois. Les codes ne sont jamais stockés en clair, ni journalisés.
+    private void MontrerCodesSecours(int utilisateurId, string nom)
+    {
+        try
+        {
+            var codes = CodeSecoursRepository.GenererLot(utilisateurId);
+            CodesSecoursGeneres?.Invoke(nom, codes);
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Les codes de secours n'ont pas pu être générés. Le super administrateur pourra les créer avec « Mes codes de secours ».";
+        }
+    }
+
+    // Le super administrateur connecté génère les codes de SON compte (jamais ceux d'un autre)
+    private void GenererMesCodes()
+    {
+        if (!_autorise) return;
+        MessageErreur = "";
+
+        var courant = Session.UtilisateurCourant;
+        if (courant == null || !Session.EstSuperAdmin)
+        {
+            MessageErreur = "Réservé au super administrateur.";
+            return;
+        }
+
+        if (!MessageService.Confirmer(
+                "Générer 8 nouveaux codes de secours ? Les anciens codes non utilisés ne fonctionneront plus.",
+                "Générer", danger: true))
+            return;
+
+        MontrerCodesSecours(courant.Id, courant.Nom);
     }
 
     // Vrai s'il reste au moins un autre SuperAdmin actif ; en cas d'erreur de lecture, on refuse par prudence
