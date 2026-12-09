@@ -9,6 +9,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = BrandingService.NomApplication;
+        PiedFenetre.Text = BrandingService.Signature;
 
         AppliquerDroits();
         MettreAJourContexte();
