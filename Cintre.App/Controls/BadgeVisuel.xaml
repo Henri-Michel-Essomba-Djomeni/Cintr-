@@ -1,0 +1,112 @@
+<UserControl x:Class="Cintre.App.Controls.BadgeVisuel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="323" Height="204" SnapsToDevicePixels="True"
+             FontFamily="Segoe UI">
+
+    <UserControl.Resources>
+        <!-- Le badge reste TOUJOURS clair, même en mode sombre (il est imprimé) :
+             ces couleurs sont volontairement fixes et ne suivent pas le thème. -->
+        <SolidColorBrush x:Key="BadgeFond" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="BadgeBandeau" Color="#0E7C86"/>
+        <SolidColorBrush x:Key="BadgeEncre" Color="#1F2D3D"/>
+        <SolidColorBrush x:Key="BadgeDiscret" Color="#6B7A8C"/>
+        <SolidColorBrush x:Key="BadgeBlanc" Color="#FFFFFF"/>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource BadgeFond}" ClipToBounds="True">
+
+        <!-- ============ RECTO ============ -->
+        <Grid x:Name="Recto">
+            <Border Height="56" VerticalAlignment="Top" Background="{StaticResource BadgeBandeau}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0">
+                    <Border Width="32" Height="32" CornerRadius="6" Background="{StaticResource BadgeBlanc}">
+                        <Grid>
+                            <Image x:Name="ImgLogo" Margin="3" Stretch="Uniform"/>
+                            <Viewbox x:Name="IconeCintre" Margin="5">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource IconCintre}" Stroke="{StaticResource BadgeBandeau}"
+                                          StrokeThickness="1.8" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PressingNom}" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BadgeBlanc}" MaxWidth="240"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="BADGE EMPLOYÉ" FontSize="9" Foreground="{StaticResource BadgeBlanc}" Opacity="0.85"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- Décor du bandeau : deux cercles clairs et une fente de lanière -->
+            <Ellipse Width="90" Height="90" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,-44,-18,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.10" IsHitTestVisible="False"/>
+            <Ellipse Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,14,64,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.08" IsHitTestVisible="False"/>
+            <Border Width="28" Height="5" CornerRadius="2.5" VerticalAlignment="Top" HorizontalAlignment="Center"
+                    Margin="0,6,0,0" Background="{StaticResource BadgeBlanc}" Opacity="0.45" IsHitTestVisible="False"/>
+
+            <Ellipse Width="88" Height="88" Margin="16,72,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Stroke="{StaticResource BadgeBandeau}" StrokeThickness="3">
+                <Ellipse.Fill>
+                    <ImageBrush ImageSource="{Binding Photo}" Stretch="UniformToFill"/>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <StackPanel Margin="120,76,16,0" VerticalAlignment="Top">
+                <TextBlock Text="{Binding Nom}" FontSize="18" FontWeight="SemiBold"
+                           Foreground="{StaticResource BadgeEncre}" TextWrapping="Wrap" MaxHeight="48"
+                           TextTrimming="CharacterEllipsis"/>
+                <Border Background="{StaticResource BadgeBandeau}" CornerRadius="9" Padding="8,2"
+                        HorizontalAlignment="Left" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding RoleLibelle}" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource BadgeBlanc}"/>
+                </Border>
+            </StackPanel>
+
+            <TextBlock Text="{Binding Matricule}" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{StaticResource BadgeDiscret}"
+                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,20"/>
+            <Image Source="{Binding Qr}" Width="56" Height="56" HorizontalAlignment="Right"
+                   VerticalAlignment="Bottom" Margin="0,0,16,16"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <Border Height="4" VerticalAlignment="Bottom" Background="{StaticResource BadgeBandeau}"/>
+        </Grid>
+
+        <!-- ============ VERSO ============ -->
+        <Grid x:Name="Verso" Visibility="Collapsed">
+            <Border Height="56" VerticalAlignment="Top" Background="{StaticResource BadgeBandeau}">
+                <StackPanel VerticalAlignment="Center" Margin="16,0">
+                    <TextBlock Text="Ce badge est la propriété de" FontSize="10"
+                               Foreground="{StaticResource BadgeBlanc}" Opacity="0.85"/>
+                    <TextBlock Text="{Binding PressingNom}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{StaticResource BadgeBlanc}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+            <!-- Décor du bandeau : deux cercles clairs et une fente de lanière -->
+            <Ellipse Width="90" Height="90" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,-44,-18,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.10" IsHitTestVisible="False"/>
+            <Ellipse Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,14,64,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.08" IsHitTestVisible="False"/>
+            <Border Width="28" Height="5" CornerRadius="2.5" VerticalAlignment="Top" HorizontalAlignment="Center"
+                    Margin="0,6,0,0" Background="{StaticResource BadgeBlanc}" Opacity="0.45" IsHitTestVisible="False"/>
+
+            <StackPanel Margin="16,72,104,0" VerticalAlignment="Top">
+                <TextBlock Text="En cas de perte, merci d'appeler le" FontSize="11"
+                           Foreground="{StaticResource BadgeDiscret}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Telephone}" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{StaticResource BadgeEncre}" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <TextBlock Text="Ce badge est strictement personnel." FontSize="10"
+                       Foreground="{StaticResource BadgeDiscret}"
+                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,20"/>
+            <Image Source="{Binding Qr}" Width="64" Height="64" HorizontalAlignment="Right"
+                   VerticalAlignment="Bottom" Margin="0,0,16,16"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <Border Height="4" VerticalAlignment="Bottom" Background="{StaticResource BadgeBandeau}"/>
+        </Grid>
+    </Grid>
+</UserControl>

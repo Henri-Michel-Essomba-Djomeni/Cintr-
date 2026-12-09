@@ -1,0 +1,17 @@
+<UserControl x:Class="Cintre.App.Controls.BandeauConnexion"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed">
+    <Border x:Name="Zone" Padding="16,10">
+        <DockPanel>
+            <Button x:Name="BoutonReessayer" DockPanel.Dock="Right" Content="Réessayer"
+                    Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
+                    Click="Reessayer_Click"/>
+            <Button x:Name="BoutonJouer" DockPanel.Dock="Right" Content="Jouer en attendant"
+                    Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
+                    Click="Jouer_Click"/>
+            <TextBlock x:Name="Message" Foreground="White" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+    </Border>
+</UserControl>

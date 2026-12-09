@@ -1,146 +1,147 @@
+#nullable disable
 using System;
-using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Cintre.App.Controls;
 using Cintre.App.Helpers;
 using Cintre.App.Models;
 
 namespace Cintre.App.Services
 {
     // Propriétaire : Hugo
-    // Génère et imprime le ticket remis au client au dépôt (règle 8.1 pour le numéro).
+    // Génère, imprime et exporte le ticket remis au client au dépôt (règle 8.1 pour le numéro).
+    // T53 : la mise en page est faite une seule fois, dans Controls/TicketVisuel.
     public static class TicketService
     {
-        private static readonly CultureInfo Fr = new CultureInfo("fr-FR");
-
-        // Construit le ticket mis en page : pressing, numéro, client, lignes, total, date prévue.
-        public static FlowDocument GenererFlowDocument(Commande c)
+        // Rassemble toutes les données du ticket. Ne lève jamais d'exception :
+        // sans paramètres de Belvian ou sans QR, le ticket reste complet.
+        public static TicketDonnees ConstruireDonnees(Commande c, Client client)
         {
-            // Largeur d'un ticket de caisse (environ 80 mm)
-            var doc = new FlowDocument
+            var donnees = new TicketDonnees
             {
-                PageWidth = 300,
-                ColumnWidth = 300,
-                PagePadding = new Thickness(12),
-                FontFamily = new FontFamily("Segoe UI"),
-                FontSize = 12
+                Commande = c,
+                Client = client,
+                NomPressing = Lire(() => ParametresService.NomPressing, "Cintré"),
+                Adresse = Lire(() => ParametresService.Adresse, ""),
+                Telephone = Lire(() => ParametresService.Telephone, ""),
+                Devise = Lire(() => ParametresService.Devise, "FCFA")
             };
 
-            // En-tête : on lit les paramètres de Belvian, avec une valeur de secours
-            // si ParametresService n'est pas encore branché (pour ne jamais planter l'impression).
-            string nom = Lire(() => ParametresService.NomPressing, "Cintré");
-            string adresse = Lire(() => ParametresService.Adresse, "");
-            string tel = Lire(() => ParametresService.Telephone, "");
-            string devise = Lire(() => ParametresService.Devise, "FCFA");
-
-            doc.Blocks.Add(Centre(nom, 18, true));
-            if (!string.IsNullOrWhiteSpace(adresse)) doc.Blocks.Add(Centre(adresse, 11, false));
-            if (!string.IsNullOrWhiteSpace(tel)) doc.Blocks.Add(Centre(tel, 11, false));
-            doc.Blocks.Add(Separateur());
-
-            // Numéro de ticket en gros : c'est ce que le client présentera au retrait
-            doc.Blocks.Add(Centre(c.NumeroTicket, 16, true)); 
-            AjouterQr(doc, c.NumeroTicket);
-            doc.Blocks.Add(Ligne("Date : " + c.DateDepot.ToString("dd/MM/yyyy HH:mm", Fr)));
-            doc.Blocks.Add(Ligne("Client : " + c.ClientNom));
-            if (c.Urgent) doc.Blocks.Add(Ligne("*** URGENT ***", true));
-            doc.Blocks.Add(Separateur());
-
-            // Tableau des articles : description à gauche, sous-total à droite
-            var table = new Table { CellSpacing = 0 };
-            table.Columns.Add(new TableColumn { Width = new GridLength(3, GridUnitType.Star) });
-            table.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
-            var groupe = new TableRowGroup();
-            table.RowGroups.Add(groupe);
-
-            if (c.Lignes != null)
+            // QR code du numéro de ticket (T34). Si la génération échoue, pas de QR.
+            if (!string.IsNullOrWhiteSpace(c.NumeroTicket))
             {
-                foreach (var l in c.Lignes)
+                try
                 {
-                    string texte = $"{l.Quantite} x {l.TypeVetementNom} - {l.ServiceNom}";
-                    if (!string.IsNullOrWhiteSpace(l.Couleur)) texte += $" ({l.Couleur})";
-                    groupe.Rows.Add(LigneTableau(texte, Montant(l.SousTotal, devise), false));
+                    donnees.Qr = QrHelper.GenererQr(c.NumeroTicket);
+                }
+                catch
+                {
+                    // pas de QR : le ticket reste imprimable sans lui
                 }
             }
-            doc.Blocks.Add(table);
-            doc.Blocks.Add(Separateur());
 
-            // Totaux
-            var totaux = new Table { CellSpacing = 0 };
-            totaux.Columns.Add(new TableColumn { Width = new GridLength(3, GridUnitType.Star) });
-            totaux.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
-            var gt = new TableRowGroup();
-            totaux.RowGroups.Add(gt);
-            if (c.RemisePourcent > 0)
-                gt.Rows.Add(LigneTableau("Remise fidélité", "-" + c.RemisePourcent.ToString("0.##", Fr) + " %", false));
-            gt.Rows.Add(LigneTableau("TOTAL", Montant(c.MontantTotal, devise), true));
-            if (c.MontantPaye > 0)
-            {
-                gt.Rows.Add(LigneTableau("Déjà payé", Montant(c.MontantPaye, devise), false));
-                gt.Rows.Add(LigneTableau("Reste à payer", Montant(c.MontantTotal - c.MontantPaye, devise), true));
-            }
-            doc.Blocks.Add(totaux);
-            doc.Blocks.Add(Separateur());
+            // Logo du pressing : branché à l'étape suivante (voir T58)
 
-            // Pied de ticket
-            doc.Blocks.Add(Centre("Retrait prévu le", 11, false));
-            doc.Blocks.Add(Centre(c.DatePrevue.ToString("dddd dd/MM/yyyy", Fr), 14, true));
-            doc.Blocks.Add(Centre("Conservez ce ticket pour le retrait.", 10, false));
-            doc.Blocks.Add(Centre("Merci de votre confiance !", 10, false));
-
-            return doc;
+            return donnees;
         }
 
         // Ouvre la fenêtre d'impression Windows et imprime le ticket.
         public static void Imprimer(Commande c)
         {
+            Imprimer(c, null);
+        }
+
+
+
+public static void Imprimer(Commande c, Client client)
+        {
+
             var dialogue = new PrintDialog();
             if (dialogue.ShowDialog() != true) return; // l'utilisateur a annulé
 
-            var doc = GenererFlowDocument(c);
-            // On adapte la mise en page à la zone imprimable de l'imprimante choisie
-            doc.PageWidth = dialogue.PrintableAreaWidth;
-            doc.PageHeight = dialogue.PrintableAreaHeight;
-            doc.ColumnWidth = dialogue.PrintableAreaWidth;
+            var visuel = new TicketVisuel();
+            visuel.Remplir(ConstruireDonnees(c, client));
 
-            IDocumentPaginatorSource source = doc;
-            dialogue.PrintDocument(source.DocumentPaginator, "Ticket " + c.NumeroTicket);
+            // Le ticket fait 380 px de large : on le réduit si le papier est plus étroit
+            double largeurPapier = dialogue.PrintableAreaWidth;
+            if (largeurPapier > 0 && largeurPapier < visuel.Width)
+            {
+                double echelle = largeurPapier / visuel.Width;
+                visuel.LayoutTransform = new ScaleTransform(echelle, echelle);
+            }
+
+            visuel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            visuel.Arrange(new Rect(new Point(0, 0), visuel.DesiredSize));
+            visuel.UpdateLayout();
+
+            dialogue.PrintVisual(visuel, "Ticket " + c.NumeroTicket);
         }
 
-        // ---------- Petits outils de mise en page ----------
-        // QR code du numéro de ticket, scanné au retrait. Si la génération échoue,
-        // le ticket s'imprime quand même, sans QR et sans erreur visible.
-        private static void AjouterQr(FlowDocument doc, string numeroTicket)
+        // Image PNG du ticket (x2 = 192 dpi), prête à être collée ou envoyée.
+        public static byte[] GenererImagePng(Commande c, Client client)
         {
-            try
+            return SurLeThreadUi(() =>
             {
-                if (string.IsNullOrWhiteSpace(numeroTicket)) return;
+                var visuel = new TicketVisuel();
+                visuel.Remplir(ConstruireDonnees(c, client));
 
-                var image = new Image
-                {
-                    Source = QrHelper.GenererQr(numeroTicket),
-                    Width = 113,   // environ 3 cm
-                    Height = 113,
-                    Stretch = Stretch.Uniform,
-                    HorizontalAlignment = HorizontalAlignment.Center
-                };
-                // pixels nets, sans lissage : le QR reste lisible une fois imprimé
-                RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+                RenderTargetBitmap bitmap = Rendre(visuel, 2);
 
-                doc.Blocks.Add(new BlockUIContainer(image) { Margin = new Thickness(0, 4, 0, 2) });
-                doc.Blocks.Add(Centre("Présentez ce code au retrait", 10, false));
-            }
-            catch
-            {
-                // pas de QR : le ticket reste imprimable sans lui
-            }
+                // 24 bits sans transparence : lu sans souci par tous les lecteurs et par le PDF
+                var opaque = new FormatConvertedBitmap(bitmap, PixelFormats.Bgr24, null, 0);
+
+                var encodeur = new PngBitmapEncoder();
+                encodeur.Frames.Add(BitmapFrame.Create(opaque));
+                using var flux = new MemoryStream();
+                encodeur.Save(flux);
+                return flux.ToArray();
+            });
         }
 
-        private static string Montant(decimal valeur, string devise)
+        // PDF du ticket : une page de 80 mm de large, l'image du ticket placée dessus.
+        public static byte[] GenererPdf(Commande c, Client client)
         {
-            return valeur.ToString("N0", Fr) + " " + devise;
+            return SurLeThreadUi(() =>
+            {
+                var visuel = new TicketVisuel();
+                visuel.Remplir(ConstruireDonnees(c, client));
+                var rendu = Rendre(visuel, 2);
+
+                var encodeur = new JpegBitmapEncoder { QualityLevel = 92 };
+                encodeur.Frames.Add(BitmapFrame.Create(rendu));
+                using var flux = new MemoryStream();
+                encodeur.Save(flux);
+
+                return PdfMinimal.DepuisJpeg(flux.ToArray(), rendu.PixelWidth, rendu.PixelHeight);
+            });
+        }
+
+        // ---------- Petits outils ----------
+
+        // Dessine un élément WPF dans une image (échelle 2 = 192 dpi)
+        private static RenderTargetBitmap Rendre(FrameworkElement element, double echelle)
+        {
+            element.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            element.Arrange(new Rect(new Point(0, 0), element.DesiredSize));
+            element.UpdateLayout();
+
+            int largeur = (int)Math.Ceiling(element.ActualWidth * echelle);
+            int hauteur = (int)Math.Ceiling(element.ActualHeight * echelle);
+
+            var bitmap = new RenderTargetBitmap(largeur, hauteur, 96 * echelle, 96 * echelle, PixelFormats.Pbgra32);
+            bitmap.Render(element);
+            return bitmap;
+        }
+
+        // Le dessin WPF doit se faire sur le thread de l'interface
+        private static T SurLeThreadUi<T>(Func<T> action)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.CheckAccess()) return action();
+            return dispatcher.Invoke(action);
         }
 
         // Lit un paramètre sans jamais planter (le service de Belvian peut ne pas être prêt)
@@ -155,47 +156,6 @@ namespace Cintre.App.Services
             {
                 return parDefaut;
             }
-        }
-
-        private static Paragraph Centre(string texte, double taille, bool gras)
-        {
-            return new Paragraph(new Run(texte))
-            {
-                TextAlignment = TextAlignment.Center,
-                FontSize = taille,
-                FontWeight = gras ? FontWeights.Bold : FontWeights.Normal,
-                Margin = new Thickness(0, 2, 0, 2)
-            };
-        }
-
-        private static Paragraph Ligne(string texte, bool gras = false)
-        {
-            return new Paragraph(new Run(texte))
-            {
-                FontWeight = gras ? FontWeights.Bold : FontWeights.Normal,
-                Margin = new Thickness(0, 1, 0, 1)
-            };
-        }
-
-        // Trait de séparation sur toute la largeur du ticket
-        private static Paragraph Separateur()
-        {
-            return new Paragraph
-            {
-                FontSize = 2,
-                Margin = new Thickness(0, 4, 0, 4),
-                BorderBrush = Brushes.Gray,
-                BorderThickness = new Thickness(0, 0, 0, 1)
-            };
-        }
-
-        private static TableRow LigneTableau(string gauche, string droite, bool gras)
-        {
-            var poids = gras ? FontWeights.Bold : FontWeights.Normal;
-            var ligne = new TableRow();
-            ligne.Cells.Add(new TableCell(new Paragraph(new Run(gauche)) { FontWeight = poids, Margin = new Thickness(0, 1, 0, 1) }));
-            ligne.Cells.Add(new TableCell(new Paragraph(new Run(droite)) { FontWeight = poids, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 1, 0, 1) }));
-            return ligne;
         }
     }
 }

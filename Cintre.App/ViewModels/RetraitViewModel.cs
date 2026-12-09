@@ -422,6 +422,9 @@ public class RetraitViewModel : ViewModelBase
             MessageErreur = "Le retrait est fait, mais l'affichage n'a pas pu être actualisé : " + ex.Message;
         }
 
+        // Message « Retrait » automatique (selon les modèles de messages)
+        NotificationService.DeclencherAutomatique(EvenementNotification.Retrait, _commande.Id);
+        
         MessageSucces = message;
         // Le champ est vidé : le prochain ticket peut être scanné tout de suite
         TicketSaisi = "";

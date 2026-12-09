@@ -1,4 +1,5 @@
 using System.Windows;
+using Cintre.App.Services;
 using Cintre.App.ViewModels;
 
 namespace Cintre.App.Views;
@@ -11,6 +12,7 @@ public partial class ConnexionBaseWindow : Window
     public ConnexionBaseWindow()
     {
         InitializeComponent();
+        Title = BrandingService.NomApplication + " - Connexion \u00E0 la base";
         DataContext = _vm;
 
         // Un PasswordBox ne se lie pas directement : on le relie à la main

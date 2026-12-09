@@ -1,0 +1,16 @@
+<UserControl x:Class="Cintre.App.Controls.QuantiteSpinner"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="racine"
+             HorizontalAlignment="Left">
+    <StackPanel Orientation="Horizontal">
+        <Button x:Name="BoutonMoins" Content="&#8722;" Width="40" Height="40"
+                Padding="0" Click="Moins_Click"/>
+        <TextBlock Text="{Binding Valeur, ElementName=racine}" Width="48"
+                   TextAlignment="Center" VerticalAlignment="Center"
+                   FontSize="14" FontWeight="SemiBold"
+                   Foreground="{StaticResource TexteBrush}"/>
+        <Button x:Name="BoutonPlus" Content="+" Width="40" Height="40"
+                Padding="0" Click="Plus_Click"/>
+    </StackPanel>
+</UserControl>

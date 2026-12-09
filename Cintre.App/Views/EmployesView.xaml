@@ -1,0 +1,297 @@
+<UserControl x:Class="Cintre.App.Views.EmployesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Cintre.App.Controls">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <!-- Texte centré qui disparaît quand il est vide (pressing, visible seulement en mode Tous) -->
+        <Style x:Key="LegendeCentree" TargetType="TextBlock" BasedOn="{StaticResource Legende}">
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Bandeau coloré en haut des cartes : une couleur par rôle -->
+        <Style x:Key="BandeauRole" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
+            <Setter Property="CornerRadius" Value="11,11,0,0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Role}" Value="Admin">
+                    <Setter Property="Background" Value="{DynamicResource PrimaireFonceBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Role}" Value="Caissier">
+                    <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Pastille du rôle (même couleur que le bandeau) -->
+        <Style x:Key="PastilleRole" TargetType="Border" BasedOn="{StaticResource Badge}">
+            <Setter Property="Background" Value="{DynamicResource StatutRetireBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Role}" Value="Admin">
+                    <Setter Property="Background" Value="{DynamicResource PrimaireFonceBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Role}" Value="Caissier">
+                    <Setter Property="Background" Value="{DynamicResource StatutRecuBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Carte d'un employé : un liseré vert et une ombre plus marquée au survol -->
+        <Style x:Key="CarteEmploye" TargetType="Border" BasedOn="{StaticResource Carte}">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.18" Color="#000000"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Ligne « étiquette / valeur » de la fiche, séparée par un trait fin -->
+        <Style x:Key="LigneFiche" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource SeparateurBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="0,12"/>
+        </Style>
+
+        <!-- Icône QR dessinée à la main (carrés de repérage + points) -->
+        <Geometry x:Key="IconQrScan">M3,3 H10 V10 H3 Z M5.5,5.5 H7.5 V7.5 H5.5 Z M14,3 H21 V10 H14 Z M16.5,5.5 H18.5 V7.5 H16.5 Z M3,14 H10 V21 H3 Z M5.5,16.5 H7.5 V18.5 H5.5 Z M14,14 H17 M20,14 H21 M14,17 H15 M17,17 H21 M14,20 H18 M20,20 H21</Geometry>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Employés" Style="{StaticResource TitrePage}"/>
+                <TextBlock Text="{Binding SousTitre}" Style="{StaticResource Legende}" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Scanner un badge" Style="{StaticResource BoutonPrimaire}" Click="Scanner_Click"/>
+                <Button Content="Planche de badges (A4)" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0"
+                        Click="Planche_Click"
+                        ToolTip="Tous les badges de la liste, 8 par page, pour impression en lot"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Zone de scan : douchette USB (champ qui reçoit le texte + Entrée), webcam du PC ou téléphone -->
+        <Border Grid.Row="1" Style="{StaticResource Carte}" Margin="0,0,0,24" Padding="24"
+                Visibility="{Binding ScanVisible, Converter={StaticResource BoolVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Width="48" Height="48" CornerRadius="24" VerticalAlignment="Top"
+                        Background="{DynamicResource SelectionBrush}">
+                    <Viewbox Width="24" Height="24">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{StaticResource IconQrScan}" Stroke="{DynamicResource PrimaireBrush}"
+                                  StrokeThickness="1.8" StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                    <TextBlock Text="Scanner un badge" Style="{StaticResource TitreCarte}"/>
+                    <TextBlock Text="Un badge scanné ouvre la fiche de l'employé. Sur l'écran Pointage, le même scan enregistre l'arrivée ou le départ."
+                               Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,4,0,16"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <TextBox x:Name="ChampScan" Style="{StaticResource ChampTexte}"
+                                     Text="{Binding TexteScan, UpdateSourceTrigger=PropertyChanged}"
+                                     KeyDown="ChampScan_KeyDown"/>
+                            <TextBlock Text="Douchette USB : cliquez ici puis scannez le badge…"
+                                       Style="{StaticResource Legende}" FontSize="14" Margin="14,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                       Visibility="{Binding IndiceScanVisible, Converter={StaticResource BoolVis}}"/>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Webcam du PC" Style="{StaticResource BoutonPrimaire}"
+                                    Margin="8,0,0,0" Click="Webcam_Click"
+                                    ToolTip="Ouvre la caméra de l'ordinateur dans le navigateur : pas de téléphone ni de Wi-Fi à régler"/>
+                            <Button Content="Téléphone" Style="{StaticResource BoutonSecondaire}"
+                                    Margin="8,0,0,0" Click="Telephone_Click"
+                                    ToolTip="Affiche un QR à scanner avec le téléphone (même Wi-Fi que l'ordinateur)"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Jumelage du téléphone -->
+                    <Border Margin="0,16,0,0" Padding="16" CornerRadius="8"
+                            Background="{DynamicResource SurvolBrush}"
+                            Visibility="{Binding TelephoneVisible, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{Binding QrJumelage}" Width="120" Height="120"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center" MaxWidth="480">
+                                <TextBlock Text="Scannez ce QR avec l'appareil photo du téléphone, puis scannez un badge."
+                                           Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Le téléphone et l'ordinateur doivent être sur le même Wi-Fi."
+                                           Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Employes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CarteEmploye}" Width="248" Margin="0,0,16,16"
+                                Loaded="Carte_Loaded">
+                            <Grid>
+                                <!-- Bandeau de couleur du rôle ; la photo le chevauche -->
+                                <Border Style="{StaticResource BandeauRole}" Height="72" VerticalAlignment="Top"/>
+
+                                <StackPanel Margin="16,24,16,16">
+                                    <Ellipse Width="96" Height="96" HorizontalAlignment="Center"
+                                             Stroke="{DynamicResource CarteBrush}" StrokeThickness="4">
+                                        <Ellipse.Fill>
+                                            <ImageBrush ImageSource="{Binding Photo}" Stretch="UniformToFill"/>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+
+                                    <TextBlock Text="{Binding Nom}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TexteBrush}"
+                                               TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Margin="0,16,0,0"/>
+
+                                    <Border Style="{StaticResource PastilleRole}" HorizontalAlignment="Center" Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding RoleLibelle}" Style="{StaticResource BadgeTexte}"/>
+                                    </Border>
+
+                                    <TextBlock Text="{Binding Matricule}" Style="{StaticResource LegendeCentree}" Margin="0,8,0,0"/>
+                                    <TextBlock Text="{Binding PressingNom}" Style="{StaticResource LegendeCentree}"/>
+
+                                    <Border BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,1,0,0"
+                                            Margin="0,16,0,0" Padding="0,16,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Content="Voir le badge" Style="{StaticResource BoutonPrimaire}"
+                                                    Click="Badge_Click"/>
+                                            <Button Grid.Column="1" Content="Photo" Style="{StaticResource BoutonSecondaire}"
+                                                    Margin="8,0,0,0" ToolTip="Importer une photo"
+                                                    Command="{Binding DataContext.ImporterPhotoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <controls:EmptyState Grid.Row="2" Titre="Aucun employé à afficher"
+                             Message="Créez des comptes dans l'écran Utilisateurs : ils apparaîtront ici."
+                             Visibility="{Binding EstVide, Converter={StaticResource BoolVis}}"/>
+
+        <!-- Fiche employé : s'ouvre par un scan de badge, par-dessus la liste -->
+        <Border Grid.Row="2" Style="{StaticResource Carte}" Width="340" Padding="0"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="10"
+                Visibility="{Binding FicheVisible, Converter={StaticResource BoolVis}}">
+            <Grid DataContext="{Binding Fiche}">
+                <Border Style="{StaticResource BandeauRole}" Height="72" VerticalAlignment="Top">
+                    <TextBlock Text="FICHE EMPLOYÉ" Style="{StaticResource BadgeTexte}" FontSize="12"
+                               Opacity="0.85" Margin="24,12,0,0"/>
+                </Border>
+
+                <StackPanel Margin="24,24,24,24">
+                    <Ellipse Width="96" Height="96" HorizontalAlignment="Center"
+                             Stroke="{DynamicResource CarteBrush}" StrokeThickness="4">
+                        <Ellipse.Fill>
+                            <ImageBrush ImageSource="{Binding Photo}" Stretch="UniformToFill"/>
+                        </Ellipse.Fill>
+                    </Ellipse>
+
+                    <TextBlock Text="{Binding Nom}" Style="{StaticResource TitreCarte}"
+                               TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,0"/>
+
+                    <Border Style="{StaticResource PastilleRole}" HorizontalAlignment="Center" Margin="0,8,0,16">
+                        <TextBlock Text="{Binding RoleLibelle}" Style="{StaticResource BadgeTexte}"/>
+                    </Border>
+
+                    <Border Style="{StaticResource LigneFiche}" BorderThickness="0,1,0,1">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Pressing" Style="{StaticResource Legende}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Pressing}" Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource LigneFiche}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Matricule" Style="{StaticResource Legende}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Matricule}" Foreground="{DynamicResource TexteBrush}"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource LigneFiche}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Statut du compte" Style="{StaticResource Legende}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Statut}" Foreground="{DynamicResource TexteBrush}"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource LigneFiche}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Dernier pointage" Style="{StaticResource Legende}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding DernierPointage}" Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource LigneFiche}" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="112"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Score du mois" Style="{StaticResource Legende}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding ScoreMois}" Style="{StaticResource TitreCarte}"/>
+                        </Grid>
+                    </Border>
+
+                    <Button Content="Fermer" Style="{StaticResource BoutonSecondaire}" Margin="0,16,0,0"
+                            Command="{Binding DataContext.FermerFicheCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

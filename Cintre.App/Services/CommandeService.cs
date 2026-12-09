@@ -7,16 +7,24 @@ namespace Cintre.App.Services;
 // Règles métier des commandes (sections 8.1 à 8.4 du dossier de conception).
 public static class CommandeService
 {
-    // Règle 8.1 : numéro de ticket au format PR-AAAAMMJJ-NNNN.
-    // NNNN = nombre de commandes déjà créées aujourd'hui + 1.
+    // Règle 8.1 (v2) : numéro de ticket au format CODE-AAAAMMJJ-NNNN.
+    // CODE = code du pressing courant ; NNNN = prochain numéro parmi les tickets du même préfixe.
     public static string GenererNumeroTicket()
     {
-        DateTime maintenant = DateTime.Now;
+        string? code = Session.PressingCourantCode;
 
-        // on compte les commandes du jour dans la base (le SQL reste dans le Repository)
-        int numeroDuJour = CommandeRepository.CompterDuJour(maintenant) + 1;
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            // mode développement (sans login) : CNT par défaut
+            if (!Session.ConnexionObligatoire)
+                code = "CNT";
+            else
+                throw new InvalidOperationException("Aucun pressing sélectionné");
+        }
 
-        return $"PR-{maintenant:yyyyMMdd}-{numeroDuJour:D4}";
+        string prefixe = $"{code.Trim().ToUpperInvariant()}-{DateTime.Now:yyyyMMdd}-";
+        int numero = CommandeRepository.ObtenirProchainNumero(prefixe);
+        return prefixe + numero.ToString("D4");
     }
 
     // Règle 8.2 : prix d'une commande.

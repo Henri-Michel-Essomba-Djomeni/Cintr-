@@ -8,26 +8,26 @@
 
         <!-- Onglet en forme de pastille (propre à cet écran) -->
         <Style x:Key="OngletCaisse" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TexteBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TexteBrush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="fond" Background="White"
-                                BorderBrush="{StaticResource BordureBrush}"
+                        <Border x:Name="fond" Background="{DynamicResource CarteBrush}"
+                                BorderBrush="{DynamicResource BordureBrush}"
                                 BorderThickness="1.5" CornerRadius="8" Padding="18,9">
                             <ContentPresenter x:Name="contenu"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireBrush}"/>
-                                <Setter TargetName="fond" Property="BorderBrush" Value="{StaticResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="Background" Value="{DynamicResource PrimaireBrush}"/>
+                                <Setter TargetName="fond" Property="BorderBrush" Value="{DynamicResource PrimaireBrush}"/>
                                 <Setter TargetName="contenu" Property="TextElement.Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -55,6 +55,20 @@
                         Command="{Binding SuivantCommand}"/>
                 <Button Content="Aujourd'hui" Style="{StaticResource BoutonPrimaire}" Margin="12,0,0,0"
                         Command="{Binding AujourdhuiCommand}"/>
+                                <Button Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0"
+                        Click="Exporter_Click" ToolTip="Exporter en PDF ou Excel">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource IconDepot}"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="2" StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="Exporter"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <!-- ===== Total encaissé ===== -->
@@ -62,7 +76,7 @@
                 <StackPanel>
                     <TextBlock Text="Total encaissé" Style="{StaticResource Legende}"/>
                     <controls:CountUpText Valeur="{Binding Total}" Suffixe=" FCFA" Style="{StaticResource TitrePage}"
-                                          Foreground="{StaticResource PrimaireBrush}" Margin="0,4,0,0"/>
+                                          Foreground="{DynamicResource PrimaireBrush}" Margin="0,4,0,0"/>
                     <TextBlock Text="{Binding NbPaiementsTexte}" Style="{StaticResource Legende}" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
@@ -144,7 +158,7 @@
                     <TextBlock Text="Total restant à encaisser" Style="{StaticResource Legende}"/>
                     <controls:CountUpText Valeur="{Binding TotalImpayes}" Suffixe=" FCFA"
                                           Style="{StaticResource TitreCarte}"
-                                          Foreground="{StaticResource DangerBrush}" Margin="0,4,0,12"/>
+                                          Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,12"/>
                     <DataGrid ItemsSource="{Binding Impayes}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                               CanUserDeleteRows="False" CanUserResizeRows="False" CanUserReorderColumns="False"
