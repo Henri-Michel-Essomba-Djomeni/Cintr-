@@ -82,8 +82,8 @@ public static class AuthService
         {
             RoleUtilisateur.SuperAdmin => true,
             RoleUtilisateur.Admin => nomEcran is not ("Pressings" or "Licence"),   // Pressings et Licence : SuperAdmin seulement
-            RoleUtilisateur.Caissier => nomEcran is "Dashboard" or "Commandes" or "Incidents" or "Depot" or "Retrait" or "Caisse" or "Clients" or "Rappels" or "Pointage",
-            RoleUtilisateur.Operateur => nomEcran is "Dashboard" or "Commandes" or "Incidents" or "Pointage",
+            RoleUtilisateur.Caissier => nomEcran is "Dashboard" or "Commandes" or "Incidents" or "Depot" or "Retrait" or "Caisse" or "Clients" or "Rappels" or "Pointage" or "Notation" or "Jeu",
+            RoleUtilisateur.Operateur => nomEcran is "Dashboard" or "Commandes" or "Incidents" or "Pointage" or "Notation" or "Jeu",
             _ => false
         };
     }

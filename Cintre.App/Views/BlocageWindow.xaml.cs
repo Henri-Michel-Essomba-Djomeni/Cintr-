@@ -13,6 +13,7 @@ public partial class BlocageWindow : Window
     public BlocageWindow(RoleUtilisateur role)
     {
         InitializeComponent();
+        Title = BrandingService.NomApplication;
         TxtMessage.Text = LicenceGuard.MessagePourRole(role);
 
         // Seul l'administrateur peut joindre le super administrateur ; l'employé n'a que « Fermer »

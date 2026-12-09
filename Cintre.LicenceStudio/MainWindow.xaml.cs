@@ -1,20 +1,25 @@
-﻿using System.IO;
+﻿using System.Collections.ObjectModel;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Cintre.App.Models;
 using Microsoft.Win32;
 
 namespace Cintre.LicenceStudio;
 
 public partial class MainWindow : Window
 {
+    private readonly ObservableCollection<SetupPressing> _pressingsSetup = new();
+
     public MainWindow()
     {
         InitializeComponent();
         PlanBox.ItemsSource = GenerateurLicence.Plans;
         PlanBox.SelectionChanged += PlanBox_SelectionChanged;
         PlanBox.SelectedItem = "ANNUELLE";
+        PressingsSetupListe.ItemsSource = _pressingsSetup;
         ActualiserEtatCle();
     }
 
@@ -40,6 +45,7 @@ public partial class MainWindow : Window
         ConfirmBox.IsEnabled = !existe;
         BtnDeverrouiller.IsEnabled = existe && !ouverte;
         BtnGenererLicence.IsEnabled = ouverte;
+        BtnGenererSetup.IsEnabled = ouverte;
 
         if (existe)
         {
@@ -144,6 +150,65 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Afficher("Erreur inattendue : " + ex.Message, Brushes.Crimson);
+        }
+    }
+
+    private void BtnAjouterPressing_Click(object sender, RoutedEventArgs e)
+    {
+        _pressingsSetup.Add(new SetupPressing { Admin = new SetupAdmin() });
+    }
+
+    private void BtnGenererSetup_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!int.TryParse(ServeurPortBox.Text, out int port))
+                throw new ArgumentException("Le port du serveur doit être un nombre.");
+
+            var config = new SetupConfig
+            {
+                Version = 1,
+                Groupe = GroupeSetupBox.Text.Trim(),
+                Serveur = new SetupServeur
+                {
+                    Port = port,
+                    Base = ServeurBaseBox.Text.Trim(),
+                    Utilisateur = ServeurUtilisateurBox.Text.Trim(),
+                    MotDePasse = ServeurMotDePasseBox.Password
+                },
+                SuperAdmin = new SetupSuperAdmin
+                {
+                    Nom = SuperAdminNomBox.Text.Trim(),
+                    Login = SuperAdminLoginBox.Text.Trim(),
+                    Email = SuperAdminEmailBox.Text.Trim(),
+                    Telephone = SuperAdminTelephoneBox.Text.Trim(),
+                    MotDePasseTemporaire = SuperAdminMotDePasseBox.Password
+                },
+                Pressings = _pressingsSetup.ToList()
+            };
+
+            byte[] contenu = GenerateurSetup.Creer(config, PhraseSetupBox.Password);
+
+            string nomGroupe = string.Concat(GroupeSetupBox.Text.Where(char.IsLetterOrDigit));
+            var dialogue = new SaveFileDialog
+            {
+                Title = "Générer le fichier .cintre-setup",
+                FileName = $"setup-{nomGroupe}-{DateTime.Today:yyyyMMdd}.cintre-setup",
+                DefaultExt = ".cintre-setup",
+                Filter = "Paramétrage Cintré (*.cintre-setup)|*.cintre-setup"
+            };
+            if (dialogue.ShowDialog(this) != true)
+            {
+                ResultatSetup.Text = "Génération annulée : aucun fichier enregistré.";
+                return;
+            }
+
+            File.WriteAllBytes(dialogue.FileName, contenu);
+            ResultatSetup.Text = "Fichier enregistré : " + dialogue.FileName;
+        }
+        catch (Exception ex)
+        {
+            ResultatSetup.Text = "Génération impossible : " + ex.Message;
         }
     }
 
