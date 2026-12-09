@@ -33,6 +33,7 @@ public static class AuthService
         if (!Verifier(motDePasse, user.MotDePasseHash))
         {
             SecuriteCompteService.EnregistrerEchec(login);   // un seul échec compté, et seulement ici
+            AuditService.JournaliserPour(user.PressingId, user.Id, user.Nom, ActionsAudit.ConnexionEchec, "Utilisateur", user.Id.ToString());
             return null;
         }
 
@@ -54,6 +55,7 @@ public static class AuthService
         SecuriteCompteService.Reinitialiser(login);
 
         Session.Ouvrir(user, pressing);
+        AuditService.Journaliser(ActionsAudit.Connexion, "Utilisateur", user.Id.ToString());
 
         try
         {
@@ -69,6 +71,7 @@ public static class AuthService
 
     public static void Deconnecter()
     {
+        AuditService.Journaliser(ActionsAudit.Deconnexion, "Utilisateur", Session.UtilisateurCourant?.Id.ToString());
         Session.Fermer();
     }
 
