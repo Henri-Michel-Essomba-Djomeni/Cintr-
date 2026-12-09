@@ -64,7 +64,8 @@ public static class UtilisateurRepository
             SELECT u.*, p.nom AS pressing_nom
             FROM utilisateur u
             LEFT JOIN pressing p ON p.id = u.pressing_id
-            WHERE (@p::int IS NULL OR u.pressing_id = @p::int)
+                     WHERE (@p::int IS NULL OR u.pressing_id = @p::int)
+              AND u.nom NOT LIKE 'Ancien employé #%'
             ORDER BY u.nom",
             new { p = pressingId }).Cast<Utilisateur>().ToList();
     }
@@ -184,5 +185,61 @@ public static class UtilisateurRepository
         cx.Execute(
             $"UPDATE utilisateur SET mot_de_passe_hash = @hash WHERE id = @id AND {Portee}",
             new { id, hash, pressingCourant = Session.PressingCourantId });
+    }
+    // Pour la récupération et WhatsApp. Une valeur vide est enregistrée comme « pas de valeur ».
+    public static void ModifierContacts(int id, string? telephone, string? email)
+    {
+        if (SansPortee) return;
+
+        using var cx = DbConnectionFactory.Creer();
+        cx.Execute(
+            $"UPDATE utilisateur SET telephone = @tel, email = @mail WHERE id = @id AND {Portee}",
+            new
+            {
+                id,
+                tel = string.IsNullOrWhiteSpace(telephone) ? null : telephone.Trim(),
+                mail = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
+                pressingCourant = Session.PressingCourantId
+            });
+    }
+
+    // Le compte devra changer son mot de passe (colonne doit_changer_mdp)
+    public static void ForcerChangementMotDePasse(int id)
+    {
+        if (SansPortee) return;
+
+        using var cx = DbConnectionFactory.Creer();
+        cx.Execute(
+            $"UPDATE utilisateur SET doit_changer_mdp = TRUE WHERE id = @id AND {Portee}",
+            new { id, pressingCourant = Session.PressingCourantId });
+    }
+
+    // Remplace la suppression : le nom devient « Ancien employé #id », téléphone, e-mail et photo
+    // sont vidés, le compte est désactivé. Les commandes et l'historique gardent leur lien avec l'id.
+    // Retourne faux si le compte est hors de ta portée (rien n'est alors modifié).
+    public static bool Anonymiser(int id)
+    {
+        if (SansPortee) return false;
+
+        using var cx = DbConnectionFactory.Creer();
+        using var tx = cx.BeginTransaction();
+
+        var lignes = cx.Execute($@"
+            UPDATE utilisateur
+            SET nom = 'Ancien employé #' || id, telephone = NULL, email = NULL, actif = FALSE
+            WHERE id = @id AND {Portee}",
+            new { id, pressingCourant = Session.PressingCourantId }, tx);
+
+        if (lignes == 0)
+        {
+            tx.Rollback();
+            return false;
+        }
+
+        cx.Execute("UPDATE employe_profil SET photo = NULL WHERE utilisateur_id = @id", new { id }, tx);
+
+        tx.Commit();
+        AvatarService.Invalider(id);   // l'ancienne photo ne doit plus rester en cache
+        return true;
     }
 }
