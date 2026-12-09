@@ -45,7 +45,9 @@ public static class CommandeRepository
         {
             try
             {
-                return CreerUneFois(c);
+                int id = CreerUneFois(c);
+                AuditService.Journaliser(ActionsAudit.CommandeCreee, "Commande", id.ToString(), new { ticket = c.NumeroTicket });
+                return id;
             }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && essai < 3)
             {
@@ -252,6 +254,7 @@ public static class CommandeRepository
             new { commandeId, ancien, nouveau = nouveau.ToString(), utilisateurId }, tx);
 
         tx.Commit();
+        AuditService.Journaliser(ActionsAudit.StatutChange, "Commande", commandeId.ToString(), new { ancien, nouveau = nouveau.ToString() });
     }
 
     // ------------------------------------------------------------------
