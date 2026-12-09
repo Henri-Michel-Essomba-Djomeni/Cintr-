@@ -87,8 +87,116 @@
             </TabItem>
 
             <TabItem Header="Paramétrage USB">
-                <TextBlock Margin="16" TextWrapping="Wrap"
-                           Text="À venir avec S2-06 : liste des pressings et administrateurs, adresse du serveur, génération du fichier .cintre-setup."/>
+                <ScrollViewer Margin="16" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <StackPanel Style="{StaticResource Ligne}">
+                            <TextBlock Text="Groupe" Style="{StaticResource Etiquette}"/>
+                            <TextBox x:Name="GroupeSetupBox" Width="420"/>
+                        </StackPanel>
+
+                        <GroupBox Header="Serveur" Padding="10" Margin="0,8,12,0">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Port" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="ServeurPortBox" Width="100" Text="5432"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Base" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="ServeurBaseBox" Width="260" Text="cintre_db"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Utilisateur" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="ServeurUtilisateurBox" Width="260" Text="cintre_user"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}"/>
+                                    <PasswordBox x:Name="ServeurMotDePasseBox" Width="260"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="Super administrateur" Padding="10" Margin="0,8,12,0">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="SuperAdminNomBox" Width="260"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="SuperAdminLoginBox" Width="260"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="E-mail" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="SuperAdminEmailBox" Width="260"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Téléphone" Style="{StaticResource Etiquette}"/>
+                                    <TextBox x:Name="SuperAdminTelephoneBox" Width="260"/>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource Ligne}">
+                                    <TextBlock Text="Mot de passe temporaire" Style="{StaticResource Etiquette}"/>
+                                    <PasswordBox x:Name="SuperAdminMotDePasseBox" Width="260"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="Pressings et administrateurs" Padding="10" Margin="0,8,12,0">
+                            <StackPanel>
+                                <ItemsControl x:Name="PressingsSetupListe">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4,0,12">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Code" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Code}" Width="100" Margin="0,0,12,0"/>
+                                                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Nom}" Width="220"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Adresse" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Adresse}" Width="340" Margin="0,0,12,0"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Téléphone" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Telephone}" Width="220" Margin="0,0,12,0"/>
+                                                </StackPanel>
+                                                <TextBlock Text="Administrateur" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Admin.Nom}" Width="340"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Admin.Login}" Width="340"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Téléphone" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Admin.Telephone}" Width="220"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <TextBlock Text="Mot de passe temporaire" Style="{StaticResource Etiquette}"/>
+                                                    <TextBox Text="{Binding Admin.MotDePasseTemporaire}" Width="340"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Button Content="Ajouter un pressing" HorizontalAlignment="Left"
+                                        Padding="12,3" Click="BtnAjouterPressing_Click"/>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <StackPanel Style="{StaticResource Ligne}">
+                            <TextBlock Text="Phrase de chiffrement" Style="{StaticResource Etiquette}"/>
+                            <PasswordBox x:Name="PhraseSetupBox" Width="340"/>
+                        </StackPanel>
+                        <Button x:Name="BtnGenererSetup" Content="Générer le fichier .cintre-setup"
+                                HorizontalAlignment="Left" Padding="18,6" IsEnabled="False"
+                                Click="BtnGenererSetup_Click"/>
+                        <TextBlock x:Name="ResultatSetup" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </Grid>

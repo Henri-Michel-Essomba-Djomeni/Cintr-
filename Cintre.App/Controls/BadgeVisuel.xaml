@@ -40,6 +40,13 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+            <!-- Décor du bandeau : deux cercles clairs et une fente de lanière -->
+            <Ellipse Width="90" Height="90" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,-44,-18,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.10" IsHitTestVisible="False"/>
+            <Ellipse Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,14,64,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.08" IsHitTestVisible="False"/>
+            <Border Width="28" Height="5" CornerRadius="2.5" VerticalAlignment="Top" HorizontalAlignment="Center"
+                    Margin="0,6,0,0" Background="{StaticResource BadgeBlanc}" Opacity="0.45" IsHitTestVisible="False"/>
 
             <Ellipse Width="88" Height="88" Margin="16,72,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                      Stroke="{StaticResource BadgeBandeau}" StrokeThickness="3">
@@ -61,10 +68,11 @@
 
             <TextBlock Text="{Binding Matricule}" FontSize="12" FontWeight="SemiBold"
                        Foreground="{StaticResource BadgeDiscret}"
-                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,16"/>
+                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,20"/>
             <Image Source="{Binding Qr}" Width="56" Height="56" HorizontalAlignment="Right"
-                   VerticalAlignment="Bottom" Margin="0,0,16,12"
+                   VerticalAlignment="Bottom" Margin="0,0,16,16"
                    RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <Border Height="4" VerticalAlignment="Bottom" Background="{StaticResource BadgeBandeau}"/>
         </Grid>
 
         <!-- ============ VERSO ============ -->
@@ -77,6 +85,13 @@
                                Foreground="{StaticResource BadgeBlanc}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </Border>
+            <!-- Décor du bandeau : deux cercles clairs et une fente de lanière -->
+            <Ellipse Width="90" Height="90" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,-44,-18,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.10" IsHitTestVisible="False"/>
+            <Ellipse Width="36" Height="36" VerticalAlignment="Top" HorizontalAlignment="Right"
+                     Margin="0,14,64,0" Fill="{StaticResource BadgeBlanc}" Opacity="0.08" IsHitTestVisible="False"/>
+            <Border Width="28" Height="5" CornerRadius="2.5" VerticalAlignment="Top" HorizontalAlignment="Center"
+                    Margin="0,6,0,0" Background="{StaticResource BadgeBlanc}" Opacity="0.45" IsHitTestVisible="False"/>
 
             <StackPanel Margin="16,72,104,0" VerticalAlignment="Top">
                 <TextBlock Text="En cas de perte, merci d'appeler le" FontSize="11"
@@ -87,10 +102,11 @@
 
             <TextBlock Text="Ce badge est strictement personnel." FontSize="10"
                        Foreground="{StaticResource BadgeDiscret}"
-                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,16"/>
+                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,20"/>
             <Image Source="{Binding Qr}" Width="64" Height="64" HorizontalAlignment="Right"
-                   VerticalAlignment="Bottom" Margin="0,0,16,12"
+                   VerticalAlignment="Bottom" Margin="0,0,16,16"
                    RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <Border Height="4" VerticalAlignment="Bottom" Background="{StaticResource BadgeBandeau}"/>
         </Grid>
     </Grid>
 </UserControl>

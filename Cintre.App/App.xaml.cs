@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Cintre.App.Services;
 using Cintre.App.Views;
@@ -31,6 +32,9 @@ public partial class App : Application
         // Déclare cette machine dans le registre du cluster et signale qu'elle est vivante (S2-19)
         MachineRegistryService.Demarrer();
 
+        AgentHaService.Demarrer();
+        Exit += (_, _) => AgentHaService.Arreter();
+
         // À partir d'ici, plus aucun accès sans utilisateur connecté
         Session.ConnexionObligatoire = true;
 
@@ -46,6 +50,22 @@ public partial class App : Application
     // Teste la base ; si elle ne répond pas, ouvre l'écran de configuration du serveur.
     private static bool EtablirConnexionBase()
     {
+        // Premier lancement : assistant d'installation sur le terrain avant « Connexion à la base ».
+        string cheminAppSettings = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        if (!File.Exists(cheminAppSettings))
+        {
+            try
+            {
+                var assistant = new SetupWizardWindow();
+                _ = assistant.ShowDialog();   // annulé : on reprend le comportement habituel
+            }
+            catch (Exception ex)
+            {
+                // Seul le type d'erreur est journalisé : jamais de secret ni de contenu du fichier.
+                Journal.Ecrire("Assistant d'installation", new InvalidOperationException(ex.GetType().Name));
+            }
+        }
+
         var test = DbConnectionFactory.Tester(ConfigService.Obtenir());
 
         // L'hôte habituel est peut-être tombé : on essaie les autres machines de la carte du cluster

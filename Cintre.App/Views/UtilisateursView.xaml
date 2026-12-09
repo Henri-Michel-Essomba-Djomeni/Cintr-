@@ -8,145 +8,250 @@
 		<BooleanToVisibilityConverter x:Key="BoolVis"/>
 	</UserControl.Resources>
 
-	<ScrollViewer VerticalScrollBarVisibility="Auto">
-		<Grid Margin="0,0,0,24">
-			<Grid.RowDefinitions>
-				<RowDefinition Height="Auto"/>
-				<RowDefinition Height="Auto"/>
-			</Grid.RowDefinitions>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="*"/>
-				<ColumnDefinition Width="24"/>
-				<ColumnDefinition Width="360"/>
-			</Grid.ColumnDefinitions>
+	<TabControl Background="Transparent" BorderThickness="0" Padding="0,16,0,0">
 
-			<TextBlock Text="Utilisateurs" Style="{StaticResource TitrePage}"
-                       Grid.ColumnSpan="3" Margin="0,0,0,24"/>
+		<!-- ===================== Onglet Comptes ===================== -->
+		<TabItem Header="Comptes">
+			<ScrollViewer VerticalScrollBarVisibility="Auto">
+				<Grid Margin="0,0,0,24">
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="24"/>
+						<ColumnDefinition Width="360"/>
+					</Grid.ColumnDefinitions>
 
-			<!-- ===== Tableau des utilisateurs ===== -->
-			<Border Grid.Row="1" Style="{StaticResource Carte}" VerticalAlignment="Top">
-				<StackPanel>
-					<DataGrid ItemsSource="{Binding Utilisateurs}"
-                              SelectedItem="{Binding Selection, Mode=TwoWay}"
-                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                              CanUserDeleteRows="False" CanUserResizeRows="False" CanUserReorderColumns="False"
-                              GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
-                              Background="Transparent" BorderThickness="0" SelectionMode="Single"
-                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                              ColumnHeaderStyle="{StaticResource EnTeteColonne}"
-                              RowStyle="{StaticResource LigneTableau}"
-                              CellStyle="{StaticResource CelluleTableau}">
-						<DataGrid.Columns>
-							<DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="2*"/>
-							<DataGridTextColumn Header="Login" Binding="{Binding Login}" Width="2*"/>
-							<DataGridTextColumn x:Name="ColonnePressing" Header="Pressing"
-                                                Binding="{Binding PressingNom, TargetNullValue='—'}" Width="1.5*"/>
-							<DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="1.3*"/>
-							<DataGridTemplateColumn Header="Statut" Width="*">
-								<DataGridTemplateColumn.CellTemplate>
-									<DataTemplate>
-										<Border VerticalAlignment="Center">
-											<Border.Style>
-												<Style TargetType="Border" BasedOn="{StaticResource Badge}">
-													<Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
-													<Style.Triggers>
-														<DataTrigger Binding="{Binding Actif}" Value="True">
-															<Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
-														</DataTrigger>
-													</Style.Triggers>
-												</Style>
-											</Border.Style>
-											<TextBlock>
-												<TextBlock.Style>
-													<Style TargetType="TextBlock" BasedOn="{StaticResource BadgeTexte}">
-														<Setter Property="Text" Value="Désactivé"/>
-														<Style.Triggers>
-															<DataTrigger Binding="{Binding Actif}" Value="True">
-																<Setter Property="Text" Value="Actif"/>
-															</DataTrigger>
-														</Style.Triggers>
-													</Style>
-												</TextBlock.Style>
-											</TextBlock>
-										</Border>
-									</DataTemplate>
-								</DataGridTemplateColumn.CellTemplate>
-							</DataGridTemplateColumn>
-						</DataGrid.Columns>
-					</DataGrid>
+					<TextBlock Text="Utilisateurs" Style="{StaticResource TitrePage}"
+                               Grid.ColumnSpan="3" Margin="0,0,0,24"/>
 
-					<controls:EmptyState Icone="{StaticResource IconInfo}"
-                                         Titre="Aucun utilisateur"
-                                         Message="Crée un premier compte avec le formulaire à droite."
-                                         Visibility="{Binding SansUtilisateur, Converter={StaticResource BoolVis}}"/>
-				</StackPanel>
-			</Border>
+					<!-- ===== Tableau des utilisateurs ===== -->
+					<Border Grid.Row="1" Style="{StaticResource Carte}" VerticalAlignment="Top">
+						<StackPanel>
+							<DataGrid ItemsSource="{Binding Utilisateurs}"
+                                      SelectedItem="{Binding Selection, Mode=TwoWay}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      CanUserDeleteRows="False" CanUserResizeRows="False" CanUserReorderColumns="False"
+                                      GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
+                                      Background="Transparent" BorderThickness="0" SelectionMode="Single"
+                                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                      ColumnHeaderStyle="{StaticResource EnTeteColonne}"
+                                      RowStyle="{StaticResource LigneTableau}"
+                                      CellStyle="{StaticResource CelluleTableau}">
+								<DataGrid.Columns>
+									<DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="2*"/>
+									<DataGridTextColumn Header="Login" Binding="{Binding Login}" Width="2*"/>
+									<DataGridTextColumn x:Name="ColonnePressing" Header="Pressing"
+                                                        Binding="{Binding PressingNom, TargetNullValue='—'}" Width="1.5*"/>
+									<DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="1.3*"/>
+									<DataGridTemplateColumn Header="Statut" Width="*">
+										<DataGridTemplateColumn.CellTemplate>
+											<DataTemplate>
+												<Border VerticalAlignment="Center">
+													<Border.Style>
+														<Style TargetType="Border" BasedOn="{StaticResource Badge}">
+															<Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+															<Style.Triggers>
+																<DataTrigger Binding="{Binding Actif}" Value="True">
+																	<Setter Property="Background" Value="{DynamicResource SuccesBrush}"/>
+																</DataTrigger>
+															</Style.Triggers>
+														</Style>
+													</Border.Style>
+													<TextBlock>
+														<TextBlock.Style>
+															<Style TargetType="TextBlock" BasedOn="{StaticResource BadgeTexte}">
+																<Setter Property="Text" Value="Désactivé"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Actif}" Value="True">
+																		<Setter Property="Text" Value="Actif"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</TextBlock.Style>
+													</TextBlock>
+												</Border>
+											</DataTemplate>
+										</DataGridTemplateColumn.CellTemplate>
+									</DataGridTemplateColumn>
+								</DataGrid.Columns>
+							</DataGrid>
 
-			<!-- ===== Colonne de droite ===== -->
-			<StackPanel Grid.Row="1" Grid.Column="2">
-
-				<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
-					<StackPanel>
-						<TextBlock Text="Compte" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
-
-						<TextBlock Text="Nom" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
-						<TextBox Style="{StaticResource ChampTexte}"
-                                 Text="{Binding Nom, UpdateSourceTrigger=PropertyChanged}"/>
-
-						<TextBlock Text="Login (fixé à la création)" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-						<TextBox Style="{StaticResource ChampTexte}" IsEnabled="{Binding NouveauCompte}"
-                                 Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}"/>
-
-						<TextBlock Text="Rôle" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-						<ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" MinHeight="40"/>
-
-						<StackPanel Visibility="{Binding AfficherChoixPressing, Converter={StaticResource BoolVis}}">
-							<TextBlock Text="Pressing" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-							<ComboBox ItemsSource="{Binding Pressings}" SelectedItem="{Binding PressingChoisi}"
-                                      DisplayMemberPath="Nom" MinHeight="40"
-                                      IsEnabled="{Binding PressingModifiable}"/>
+							<controls:EmptyState Icone="{StaticResource IconInfo}"
+                                                 Titre="Aucun utilisateur"
+                                                 Message="Crée un premier compte avec le formulaire à droite."
+                                                 Visibility="{Binding SansUtilisateur, Converter={StaticResource BoolVis}}"/>
 						</StackPanel>
+					</Border>
 
-						<TextBlock Text="Mot de passe (nouveau compte ou réinitialisation)"
-                                   Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
-						<PasswordBox x:Name="MdpForm" Style="{StaticResource ChampMotDePasse}"/>
+					<!-- ===== Colonne de droite ===== -->
+					<StackPanel Grid.Row="1" Grid.Column="2">
 
-						<StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-							<Button Content="Nouveau" Style="{StaticResource BoutonSecondaire}"
-                                    Command="{Binding NouveauCommand}"/>
-							<Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}"
-                                    Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"
-                                    IsEnabled="{Binding PeutEditer}"/>
+						<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+							<StackPanel>
+								<TextBlock Text="Compte" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
+
+								<TextBlock Text="Nom" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}"
+                                         Text="{Binding Nom, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Login (fixé à la création)" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" IsEnabled="{Binding NouveauCompte}"
+                                         Text="{Binding Login, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Téléphone (obligatoire pour un administrateur)"
+                                           Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}"
+                                         Text="{Binding Telephone, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="E-mail (obligatoire pour un super administrateur)"
+                                           Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}"
+                                         Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<TextBlock Text="Rôle" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" MinHeight="40"/>
+
+								<StackPanel Visibility="{Binding AfficherChoixPressing, Converter={StaticResource BoolVis}}">
+									<TextBlock Text="Pressing" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+									<ComboBox ItemsSource="{Binding Pressings}" SelectedItem="{Binding PressingChoisi}"
+                                              DisplayMemberPath="Nom" MinHeight="40"
+                                              IsEnabled="{Binding PressingModifiable}"/>
+								</StackPanel>
+
+								<TextBlock Text="Mot de passe (nouveau compte ou réinitialisation)"
+                                           Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,16,0,8"/>
+								<PasswordBox x:Name="MdpForm" Style="{StaticResource ChampMotDePasse}"/>
+
+								<StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+									<Button Content="Nouveau" Style="{StaticResource BoutonSecondaire}"
+                                            Command="{Binding NouveauCommand}"/>
+									<Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}"
+                                            Margin="8,0,0,0" Command="{Binding EnregistrerCommand}"
+                                            IsEnabled="{Binding PeutEditer}"/>
+								</StackPanel>
+								<Button Content="{Binding TexteBasculer}" Style="{StaticResource BoutonSecondaire}"
+                                        Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"
+                                        IsEnabled="{Binding PeutEditer}"
+                                        ToolTip="Réversible : le compte ne peut plus se connecter, mais on peut le réactiver"/>
+								<Button Content="Réinitialiser le mot de passe" Style="{StaticResource BoutonSecondaire}"
+                                        Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"
+                                        IsEnabled="{Binding PeutEditer}"/>
+								<Button Content="Anonymiser" Style="{StaticResource BoutonDanger}"
+                                        Margin="0,8,0,0" Command="{Binding AnonymiserCommand}"
+                                        IsEnabled="{Binding PeutAnonymiser}"
+                                        ToolTip="Définitif : efface le nom, le téléphone, l'e-mail et la photo, et garde l'historique"/>
+							</StackPanel>
+						</Border>
+
+						<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+							<StackPanel>
+								<TextBlock Text="Changer mon mot de passe" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
+
+								<TextBlock Text="Ancien mot de passe" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+								<PasswordBox x:Name="MdpAncien" Style="{StaticResource ChampMotDePasse}"/>
+
+								<TextBlock Text="Nouveau mot de passe" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<PasswordBox x:Name="MdpNouveau" Style="{StaticResource ChampMotDePasse}"/>
+
+								<TextBlock Text="Confirmer le nouveau mot de passe" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<PasswordBox x:Name="MdpConfirmation" Style="{StaticResource ChampMotDePasse}"/>
+
+								<Button Content="Changer mon mot de passe" Style="{StaticResource BoutonSecondaire}"
+                                        Margin="0,24,0,0" Command="{Binding ChangerMonMotDePasseCommand}"/>
+								<Button Content="Mes codes de secours" Style="{StaticResource BoutonSecondaire}"
+                                        Margin="0,8,0,0" Command="{Binding GenererMesCodesCommand}"
+                                        Visibility="{Binding PeutGererCodesSecours, Converter={StaticResource BoolVis}}"/>
+							</StackPanel>
+						</Border>
+
+						<TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreur}"/>
+					</StackPanel>
+				</Grid>
+			</ScrollViewer>
+		</TabItem>
+
+		<!-- ===================== Onglet Sanctions ===================== -->
+		<TabItem Header="{Binding TexteOngletSanctions}">
+			<ScrollViewer VerticalScrollBarVisibility="Auto">
+				<Grid Margin="0,0,0,24">
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="24"/>
+						<ColumnDefinition Width="360"/>
+					</Grid.ColumnDefinitions>
+
+					<StackPanel Grid.ColumnSpan="3" Margin="0,0,0,24">
+						<TextBlock Text="Sanctions à décider" Style="{StaticResource TitrePage}"/>
+						<TextBlock Style="{StaticResource Legende}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Proposées après 3 oublis de mot de passe en 30 jours. L'application propose, c'est toi qui décides : rien n'est déduit automatiquement."/>
+					</StackPanel>
+
+					<!-- ===== Liste des sanctions à décider ===== -->
+					<Border Grid.Row="1" Style="{StaticResource Carte}" VerticalAlignment="Top">
+						<StackPanel>
+							<DataGrid ItemsSource="{Binding Sanctions}"
+                                      SelectedItem="{Binding SanctionSelectionnee, Mode=TwoWay}"
+                                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      CanUserDeleteRows="False" CanUserResizeRows="False" CanUserReorderColumns="False"
+                                      GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
+                                      Background="Transparent" BorderThickness="0" SelectionMode="Single"
+                                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                      ColumnHeaderStyle="{StaticResource EnTeteColonne}"
+                                      RowStyle="{StaticResource LigneTableau}"
+                                      CellStyle="{StaticResource CelluleTableau}">
+								<DataGrid.Columns>
+									<DataGridTextColumn Header="Employé" Binding="{Binding NomUtilisateur}" Width="2*"/>
+									<DataGridTextColumn Header="Montant" Binding="{Binding Montant, StringFormat='{}{0:N0}'}" Width="*"/>
+									<DataGridTextColumn Header="Proposée le" Binding="{Binding CreeeLe, StringFormat='{}{0:dd/MM/yyyy}'}" Width="*"/>
+									<DataGridTextColumn Header="Statut" Binding="{Binding StatutAffiche}" Width="*"/>
+								</DataGrid.Columns>
+							</DataGrid>
+
+							<controls:EmptyState Icone="{StaticResource IconInfo}"
+                                                 Titre="Aucune sanction à décider"
+                                                 Message="Quand un employé oublie 3 fois son mot de passe en 30 jours, une proposition apparaît ici."
+                                                 Visibility="{Binding SansSanction, Converter={StaticResource BoolVis}}"/>
 						</StackPanel>
-						<Button Content="{Binding TexteBasculer}" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding BasculerEtatCommand}"
-                                IsEnabled="{Binding PeutEditer}"/>
-						<Button Content="Réinitialiser le mot de passe" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,8,0,0" Command="{Binding ReinitialiserCommand}"
-                                IsEnabled="{Binding PeutEditer}"/>
+					</Border>
+
+					<!-- ===== Décision ===== -->
+					<StackPanel Grid.Row="1" Grid.Column="2">
+						<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
+							<StackPanel>
+								<TextBlock Text="Décision" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
+
+								<TextBlock Text="Employé concerné" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+								<TextBlock Text="{Binding NomSanctionChoisie}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+								<TextBlock Text="Commentaire (facultatif)" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+								<TextBox Style="{StaticResource ChampTexte}" Height="90" TextWrapping="Wrap"
+                                         AcceptsReturn="True" VerticalContentAlignment="Top"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Text="{Binding CommentaireSanction, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+									<Button Content="Valider" Style="{StaticResource BoutonPrimaire}"
+                                            Command="{Binding ValiderSanctionCommand}"
+                                            IsEnabled="{Binding SanctionChoisie}"/>
+									<Button Content="Annuler la sanction" Style="{StaticResource BoutonSecondaire}"
+                                            Margin="8,0,0,0" Command="{Binding AnnulerSanctionCommand}"
+                                            IsEnabled="{Binding SanctionChoisie}"/>
+								</StackPanel>
+							</StackPanel>
+						</Border>
+
+						<TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreurSanctions}"/>
 					</StackPanel>
-				</Border>
+				</Grid>
+			</ScrollViewer>
+		</TabItem>
 
-				<Border Style="{StaticResource Carte}" Margin="0,0,0,16">
-					<StackPanel>
-						<TextBlock Text="Changer mon mot de passe" Style="{StaticResource TitreCarte}" Margin="0,0,0,16"/>
-
-						<TextBlock Text="Ancien mot de passe" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
-						<PasswordBox x:Name="MdpAncien" Style="{StaticResource ChampMotDePasse}"/>
-
-						<TextBlock Text="Nouveau mot de passe" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-						<PasswordBox x:Name="MdpNouveau" Style="{StaticResource ChampMotDePasse}"/>
-
-						<TextBlock Text="Confirmer le nouveau mot de passe" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
-						<PasswordBox x:Name="MdpConfirmation" Style="{StaticResource ChampMotDePasse}"/>
-
-						<Button Content="Changer mon mot de passe" Style="{StaticResource BoutonSecondaire}"
-                                Margin="0,24,0,0" Command="{Binding ChangerMonMotDePasseCommand}"/>
-					</StackPanel>
-				</Border>
-
-				<TextBlock Style="{StaticResource MessageErreur}" Text="{Binding MessageErreur}"/>
-			</StackPanel>
-		</Grid>
-	</ScrollViewer>
+	</TabControl>
 </UserControl>

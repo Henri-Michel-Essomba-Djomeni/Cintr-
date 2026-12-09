@@ -1,0 +1,64 @@
+<UserControl x:Class="Cintre.App.Views.JeuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Cintre.App.Controls">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,16,0">
+
+            <!-- Titre, meilleur score et score -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Cintré Runner" Style="{StaticResource TitrePage}"/>
+                    <TextBlock Text="Une petite pause. Raccourci depuis n'importe quel écran : Ctrl + Maj + J"
+                               Style="{StaticResource Legende}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtMeilleur" Style="{StaticResource TitreCarte}"
+                               Foreground="{DynamicResource TexteDiscretBrush}"/>
+                    <TextBlock x:Name="TxtScore" Style="{StaticResource TitreCarte}" Margin="24,0,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Bandeau « Connexion rétablie » : propose de revenir à l'application -->
+            <Border x:Name="BandeauRetabli" Background="{DynamicResource SuccesBrush}" CornerRadius="8"
+                    Padding="16,8" Margin="0,16,0,0" Visibility="Collapsed">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Revenir à l'application"
+                            Style="{StaticResource BoutonSecondaire}" Margin="12,0,0,0" Click="Revenir_Click"
+                            Focusable="False"/>
+                    <TextBlock Text="Connexion rétablie. Vous pouvez reprendre votre travail."
+                               Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Terrain de jeu -->
+            <Border Style="{StaticResource Carte}" Padding="0" Margin="0,16,0,0"
+                    MouseLeftButtonDown="Terrain_Clic">
+                <Grid Height="280">
+                    <controls:JeuRunner x:Name="Runner"/>
+
+                    <!-- Voile : prêt, pause ou perdu -->
+                    <Grid x:Name="Voile">
+                        <Rectangle Fill="{DynamicResource CarteBrush}" Opacity="0.85"/>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtVoileTitre" Style="{StaticResource TitrePage}" TextAlignment="Center"/>
+                            <TextBlock x:Name="TxtVoileTexte" Foreground="{DynamicResource TexteBrush}"
+                                       TextAlignment="Center" Margin="0,8,0,0"/>
+                            <Button x:Name="BoutonRejouer" Content="Rejouer" Style="{StaticResource BoutonPrimaire}"
+                                    Margin="0,16,0,0" HorizontalAlignment="Center" Focusable="False"
+                                    Click="Rejouer_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Espace ou flèche haut : sauter · flèche bas : se baisser · P : pause"
+                       Style="{StaticResource Legende}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

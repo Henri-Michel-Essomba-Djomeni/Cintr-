@@ -1,4 +1,4 @@
-﻿using System.Windows.Controls;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Cintre.App.Helpers;
 using Cintre.App.ViewModels;
@@ -19,7 +19,15 @@ public partial class RetraitView : UserControl
         DataContext = vm;
 
         // Le curseur est dans le champ dès l'ouverture : le lecteur peut scanner sans clic
-        Loaded += (_, _) => RedonnerFocusAuTicket();
+        Loaded += (_, _) =>
+        {
+            RedonnerFocusAuTicket();
+            // S'abonner aux scans du téléphone uniquement pendant que l'écran Retrait est affiché (T51)
+            vm.SAbonnerAuScanMobile();
+        };
+
+        // Se désabonner quand on quitte l'écran pour ignorer les scans hors Retrait et éviter toute fuite (T51)
+        Unloaded += (_, _) => vm.SeDesabonnerDuScanMobile();
     }
 
     // Le focus est redonné après le traitement du clic, sinon le bouton le reprendrait.
@@ -28,6 +36,7 @@ public partial class RetraitView : UserControl
     {
         Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
+            if (!IsLoaded) return;
             ChampTicket.Focus();
             ChampTicket.SelectAll();
         }));

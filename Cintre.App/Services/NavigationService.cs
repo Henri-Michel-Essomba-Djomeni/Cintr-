@@ -13,7 +13,7 @@ public static class NavigationService
         "Clients", "Tarifs", "Statistiques", "Utilisateurs", "Parametres", "Pressings",
         // Semaine 2
         "Rappels", "ModelesMessages", "Sauvegardes", "Machines", "Audit",
-        "Recuperations", "Employes", "Pointage", "Notation", "Licence"
+        "Recuperations", "Employes", "Pointage", "Notation", "Licence", "Jeu"
     };
 
     private static ContentControl? _zone;

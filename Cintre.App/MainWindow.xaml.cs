@@ -9,6 +9,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = BrandingService.NomApplication;
+        PiedFenetre.Text = BrandingService.Signature;
 
         AppliquerDroits();
         MettreAJourContexte();
@@ -38,6 +40,16 @@ public partial class MainWindow : Window
         NavigationService.Initialiser(ZoneContenu);
         ToastService.Initialiser(ZoneToasts);
         NavigationService.Naviguer("Dashboard");
+        // S2-38 : palette de commandes (Ctrl+K), disponible depuis n'importe quel écran
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.K
+                && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+            {
+                Cintre.App.Views.CommandPaletteWindow.Ouvrir(this);
+                e.Handled = true;
+            }
+        };
 
         // S2-36 : déconnexion après inactivité. TEST : 2 minutes. Remettre 15 avant le commit final.
         InactiviteService.DeconnexionDemandee -= DeconnecterParInactivite;
