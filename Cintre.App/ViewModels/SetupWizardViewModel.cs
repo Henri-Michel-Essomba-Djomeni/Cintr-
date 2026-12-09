@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Windows.Input;
 using Cintre.App.Helpers;
@@ -16,12 +17,14 @@ public class SetupWizardViewModel : ViewModelBase
     private SetupConfig? _config;
     private string _cheminFichier = "";
     private string _phrase = "";
+    private string _motDePasseAdminPostgres;
     private string _message = "";
 
     public SetupWizardViewModel()
     {
         EstAdministrateur = EstAdminWindows();
         _message = EstAdministrateur ? "" : MessageAdministrateur;
+        _motDePasseAdminPostgres = GenererMotDePasseAleatoire(24);
 
         Etapes = new ObservableCollection<SetupEtape>
         {
@@ -39,7 +42,8 @@ public class SetupWizardViewModel : ViewModelBase
             CreerEtape("Installation", async etape =>
             {
                 var progres = new Progress<string>(texte => etape.Message = texte);
-                await SetupService.InstallerPostgresAsync(progres);
+                var config = ChargerConfig();
+                await SetupService.InstallerPostgresAsync(progres, MotDePasseAdminPostgres, config.Serveur.Port);
                 await SetupService.InstallerTailscaleAsync(progres);
                 await Task.Run(SetupService.OuvrirPareFeu);
                 return "PostgreSQL, Tailscale et pare-feu prêts.";
@@ -47,7 +51,7 @@ public class SetupWizardViewModel : ViewModelBase
             CreerEtape("Base", async _ =>
             {
                 var config = ChargerConfig();
-                await SetupService.CreerBaseAsync(config);
+                await SetupService.CreerBaseAsync(config, MotDePasseAdminPostgres);
                 EcrireAppSettings(config);
                 DbConnectionFactory.ReinitialiserHote();
                 await Task.Run(DatabaseInitializer.Initialiser);
@@ -103,6 +107,13 @@ public class SetupWizardViewModel : ViewModelBase
             if (!SetProperty(ref _phrase, value)) return;
             _config = null;
         }
+    }
+
+    // Mot de passe administrateur PostgreSQL, affiché en clair pour le technicien ; jamais écrit sur disque ni journalisé.
+    public string MotDePasseAdminPostgres
+    {
+        get => _motDePasseAdminPostgres;
+        set => SetProperty(ref _motDePasseAdminPostgres, value ?? "");
     }
 
     private SetupEtape CreerEtape(string nom, Func<SetupEtape, Task<string>> action)
@@ -221,6 +232,7 @@ public class SetupWizardViewModel : ViewModelBase
     {
         string message = string.IsNullOrWhiteSpace(ex.Message) ? "Une erreur est survenue." : ex.Message;
         if (!string.IsNullOrEmpty(Phrase)) message = message.Replace(Phrase, "***");
+        if (!string.IsNullOrEmpty(MotDePasseAdminPostgres)) message = message.Replace(MotDePasseAdminPostgres, "***");
         if (_config?.Serveur.MotDePasse is { Length: > 0 } motDePasseServeur)
             message = message.Replace(motDePasseServeur, "***");
         if (_config?.SuperAdmin.MotDePasseTemporaire is { Length: > 0 } motDePasseSuperAdmin)
@@ -231,6 +243,18 @@ public class SetupWizardViewModel : ViewModelBase
                 message = message.Replace(motDePasseAdmin, "***");
         }
         return message;
+    }
+
+    private static string GenererMotDePasseAleatoire(int longueur)
+    {
+        const string caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        var resultat = new char[longueur];
+        for (int i = 0; i < resultat.Length; i++)
+            resultat[i] = caracteres[RandomNumberGenerator.GetInt32(caracteres.Length)];
+
+        string motDePasse = new(resultat);
+        Array.Clear(resultat);
+        return motDePasse;
     }
 
     private static bool EstAdminWindows()

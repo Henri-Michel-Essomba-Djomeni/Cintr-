@@ -6,6 +6,7 @@ using System.Text.Json;
 using Cintre.App.Data;
 using Cintre.App.Helpers;
 using Cintre.App.Models;
+using Dapper;
 
 namespace Cintre.App.Services;
 
@@ -129,14 +130,35 @@ public static class SetupService
         };
     }
 
-    public static async Task InstallerPostgresAsync(IProgress<string> progres)
+    public static Task InstallerPostgresAsync(IProgress<string> progres)
+        => InstallerPostgresAsync(progres, "", 5432);
+
+    // Vérifier les options avec <installateur> --help sur la VM.
+    public static async Task InstallerPostgresAsync(
+        IProgress<string> progres, string motDePasseAdmin, int portPostgres)
     {
         ArgumentNullException.ThrowIfNull(progres);
 
+        if (portPostgres <= 0 || portPostgres > 65535)
+            throw new InvalidOperationException("Port PostgreSQL invalide.");
+
+        if (PostgresInstalle())
+        {
+            progres.Report("PostgreSQL déjà installé.");
+            return;
+        }
+
         string installateur = TrouverInstallateurPostgres();
+        string arguments =
+            "--mode unattended " +
+            "--unattendedmodeui none " +
+            "--superpassword " + CiterArgumentWindows(motDePasseAdmin ?? "") + " " +
+            "--serverport " + portPostgres + " " +
+            "--servicename postgresql-x64-16";
+
         progres.Report("Installation silencieuse de PostgreSQL...");
         var resultat = await OutilsPostgres.ExecuterAsync(
-            installateur, "--mode unattended", null, CancellationToken.None);
+            installateur, arguments, null, CancellationToken.None);
         if (resultat.code != 0)
             throw new InvalidOperationException($"Installation PostgreSQL impossible (code {resultat.code}).");
 
@@ -177,14 +199,18 @@ public static class SetupService
         progres.Report("Tailscale installé.");
     }
 
-    public static async Task CreerBaseAsync(SetupConfig c)
+    public static Task CreerBaseAsync(SetupConfig c)
+        => CreerBaseAsync(c, "");
+
+    public static async Task CreerBaseAsync(SetupConfig c, string motDePasseAdminPostgres)
     {
         ArgumentNullException.ThrowIfNull(c);
         if (c.Serveur == null) throw new InvalidOperationException("Serveur PostgreSQL manquant.");
 
         string utilisateur = (c.Serveur.Utilisateur ?? "").Trim();
         string baseNom = (c.Serveur.Base ?? "").Trim();
-        string motDePasse = c.Serveur.MotDePasse ?? "";
+        string motDePasseUtilisateur = c.Serveur.MotDePasse ?? "";
+        string motDePasseAdmin = motDePasseAdminPostgres ?? "";
         int port = c.Serveur.Port;
 
         if (utilisateur.Length == 0) throw new InvalidOperationException("Nom d'utilisateur PostgreSQL obligatoire.");
@@ -197,58 +223,86 @@ public static class SetupService
         bool utilisateurExiste = await PsqlScalaireAsync(
             psql, port, "postgres",
             "SELECT 1 FROM pg_roles WHERE rolname = " + Litteral(utilisateur),
-            "vérification de l'utilisateur") == "1";
+            "vérification de l'utilisateur", motDePasseAdmin) == "1";
 
         if (!utilisateurExiste)
         {
             await ExecuterPsqlAsync(
                 psql, port, "postgres",
-                $"CREATE USER {Ident(utilisateur)} WITH PASSWORD {Litteral(motDePasse)}",
-                "création de l'utilisateur");
+                $"CREATE USER {Ident(utilisateur)} WITH PASSWORD {Litteral(motDePasseUtilisateur)}",
+                "création de l'utilisateur", motDePasseAdmin);
         }
 
         bool baseExiste = await PsqlScalaireAsync(
             psql, port, "postgres",
             "SELECT 1 FROM pg_database WHERE datname = " + Litteral(baseNom),
-            "vérification de la base") == "1";
+            "vérification de la base", motDePasseAdmin) == "1";
 
         if (!baseExiste)
         {
             await ExecuterPsqlAsync(
                 psql, port, "postgres",
                 $"CREATE DATABASE {Ident(baseNom)} OWNER {Ident(utilisateur)}",
-                "création de la base");
+                "création de la base", motDePasseAdmin);
         }
 
         await ExecuterPsqlAsync(
             psql, port, "postgres",
             $"GRANT ALL PRIVILEGES ON DATABASE {Ident(baseNom)} TO {Ident(utilisateur)}",
-            "droits sur la base");
+            "droits sur la base", motDePasseAdmin);
         await ExecuterPsqlAsync(
             psql, port, baseNom,
             $"GRANT ALL PRIVILEGES ON SCHEMA public TO {Ident(utilisateur)}",
-            "droits sur le schéma public");
+            "droits sur le schéma public", motDePasseAdmin);
     }
 
     public static void OuvrirPareFeu()
     {
         var erreurs = new List<string>();
 
-        void Netsh(string arguments, string contexte)
+        (int code, string sortie, string erreur) NetshCapture(string arguments)
         {
-            var resultat = Task.Run(() =>
+            return Task.Run(() =>
                 OutilsPostgres.ExecuterAsync("netsh", arguments, null, CancellationToken.None))
                 .GetAwaiter().GetResult();
-            if (resultat.code != 0)
+        }
+
+        bool ReglePareFeuExiste(string nom)
+        {
+            try { return NetshCapture("advfirewall firewall show rule name=" + nom).code == 0; }
+            catch { return false; }
+        }
+
+        bool UrlAclReservationExiste()
+        {
+            try
+            {
+                var resultat = NetshCapture("http show urlacl url=http://+:5444/");
+                string contenu = resultat.sortie + resultat.erreur;
+                return resultat.code == 0 && contenu.Contains("http://+:5444/", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        void AjouterReglePareFeu(string nom, int port, string contexte)
+        {
+            if (ReglePareFeuExiste(nom)) return;
+
+            var resultat = NetshCapture(
+                $"advfirewall firewall add rule name={nom} dir=in action=allow protocol=TCP localport={port}");
+            if (resultat.code != 0 && !ReglePareFeuExiste(nom))
                 erreurs.Add($"{contexte} (code {resultat.code})");
         }
 
-        Netsh("advfirewall firewall add rule name=CintrePostgreSQL5432 dir=in action=allow protocol=TCP localport=5432",
-              "règle entrante TCP 5432");
-        Netsh("advfirewall firewall add rule name=CintrePostgreSQL5444 dir=in action=allow protocol=TCP localport=5444",
-              "règle entrante TCP 5444");
-        Netsh("http add urlacl url=http://+:5444/ user=Everyone",
-              "réservation d'URL HttpListener 5444");
+        AjouterReglePareFeu("CintrePostgreSQL5432", 5432, "règle entrante TCP 5432");
+        AjouterReglePareFeu("CintrePostgreSQL5444", 5444, "règle entrante TCP 5444");
+
+        if (!UrlAclReservationExiste())
+        {
+            var resultat = NetshCapture("http add urlacl url=http://+:5444/ sddl=D:(A;;GX;;;WD)");
+            if (resultat.code != 0 && !UrlAclReservationExiste())
+                erreurs.Add($"réservation d'URL HttpListener 5444 (code {resultat.code})");
+        }
 
         if (erreurs.Count > 0)
             throw new InvalidOperationException("Pare-feu : " + string.Join(" ; ", erreurs) + ".");
@@ -257,7 +311,13 @@ public static class SetupService
     public static void CreerPressingsEtAdmins(SetupConfig c)
     {
         ArgumentNullException.ThrowIfNull(c);
-        if (c.Pressings == null) return;
+
+        var pressingsSetup = c.Pressings ?? new List<SetupPressing>();
+        var loginsAdministrateurs = pressingsSetup
+            .Where(p => p?.Admin != null)
+            .Select(p => (p!.Admin.Login ?? "").Trim())
+            .Where(login => login.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var ancienUtilisateur = Session.UtilisateurCourant;
         try
@@ -270,7 +330,7 @@ public static class SetupService
                 Role = RoleUtilisateur.SuperAdmin
             };
 
-            foreach (var pressingSetup in c.Pressings)
+            foreach (var pressingSetup in pressingsSetup)
             {
                 if (pressingSetup == null) continue;
 
@@ -278,29 +338,56 @@ public static class SetupService
                 var admin = pressingSetup.Admin ?? new SetupAdmin();
                 string loginAdmin = (admin.Login ?? "").Trim();
 
-                if (PressingRepository.CodeExiste(code, null))
+                var pressingExistant = code.Length == 0 ? null : PressingRepository.ObtenirParCode(code);
+                if (pressingExistant != null)
                 {
-                    // Une étape réessayée après une création partielle ne recrée pas le pressing.
-                    if (UtilisateurRepository.ObtenirParLogin(loginAdmin) != null)
-                        continue;
-                    throw new InvalidOperationException(
-                        $"Le pressing {code} existe déjà ; son administrateur n'a pas pu être vérifié.");
+                    // Une étape réessayée après une création partielle ne recrée ni le pressing ni l'administrateur.
+                    var adminExistant = loginAdmin.Length == 0 ? null : UtilisateurRepository.ObtenirParLogin(loginAdmin);
+                    bool adminDejaCree = adminExistant?.Role == RoleUtilisateur.Admin
+                                         && adminExistant.PressingId == pressingExistant.Id;
+                    if (!adminDejaCree)
+                        throw new InvalidOperationException(
+                            $"Le pressing {code} existe déjà ; son administrateur n'a pas pu être vérifié.");
+                }
+                else
+                {
+                    var pressing = new Pressing
+                    {
+                        Code = code,
+                        Nom = (pressingSetup.Nom ?? "").Trim(),
+                        Adresse = (pressingSetup.Adresse ?? "").Trim(),
+                        Telephone = (pressingSetup.Telephone ?? "").Trim()
+                    };
+
+                    PressingService.CreerAvecAdmin(
+                        pressing,
+                        null,
+                        (admin.Nom ?? "").Trim(),
+                        loginAdmin,
+                        admin.MotDePasseTemporaire ?? "");
                 }
 
-                var pressing = new Pressing
-                {
-                    Code = code,
-                    Nom = (pressingSetup.Nom ?? "").Trim(),
-                    Adresse = (pressingSetup.Adresse ?? "").Trim(),
-                    Telephone = (pressingSetup.Telephone ?? "").Trim()
-                };
+                RenseignerTelephone(loginAdmin, admin.Telephone);
+            }
 
-                PressingService.CreerAvecAdmin(
-                    pressing,
-                    null,
-                    (admin.Nom ?? "").Trim(),
-                    loginAdmin,
-                    admin.MotDePasseTemporaire ?? "");
+            var superAdmin = c.SuperAdmin ?? new SetupSuperAdmin();
+            string loginSuperAdmin = (superAdmin.Login ?? "").Trim();
+            bool superAdminApplique = AppliquerSuperAdmin(superAdmin);
+            if (superAdminApplique)
+            {
+                RenseignerTelephone(loginSuperAdmin, superAdmin.Telephone);
+
+                bool disableSuperadmin = !LoginEgal(loginSuperAdmin, "superadmin");
+                bool disableAdmin = !loginsAdministrateurs.Contains("admin") && !LoginEgal(loginSuperAdmin, "admin");
+
+                if (disableSuperadmin || disableAdmin)
+                {
+                    using var cx = DbConnectionFactory.CreerSuperAdmin();
+                    if (disableSuperadmin)
+                        cx.Execute("UPDATE utilisateur SET actif = FALSE WHERE login = 'superadmin';");
+                    if (disableAdmin)
+                        cx.Execute("UPDATE utilisateur SET actif = FALSE WHERE login = 'admin';");
+                }
             }
         }
         finally
@@ -308,6 +395,58 @@ public static class SetupService
             Session.UtilisateurCourant = ancienUtilisateur;
         }
     }
+
+    private static bool AppliquerSuperAdmin(SetupSuperAdmin superAdmin)
+    {
+        string login = (superAdmin.Login ?? "").Trim();
+        string nom = (superAdmin.Nom ?? "").Trim();
+        string email = (superAdmin.Email ?? "").Trim();
+        string telephone = (superAdmin.Telephone ?? "").Trim();
+        string motDePasseTemporaire = superAdmin.MotDePasseTemporaire ?? "";
+        string hash = AuthService.Hacher(motDePasseTemporaire);
+
+        using var cx = DbConnectionFactory.CreerSuperAdmin();
+        bool existe = cx.ExecuteScalar<bool>(
+            "SELECT EXISTS (SELECT 1 FROM utilisateur WHERE login = @login);", new { login });
+
+        if (existe)
+        {
+            cx.Execute(
+                @"UPDATE utilisateur
+                  SET nom = @nom, mot_de_passe_hash = @hash, role = 'SuperAdmin', actif = TRUE,
+                      pressing_id = NULL, email = @email, telephone = @telephone, doit_changer_mdp = TRUE
+                  WHERE login = @login;",
+                new { login, nom, hash, email, telephone });
+        }
+        else
+        {
+            cx.Execute(
+                @"INSERT INTO utilisateur
+                      (nom, login, mot_de_passe_hash, role, actif, pressing_id, email, telephone, doit_changer_mdp)
+                  VALUES
+                      (@nom, @login, @hash, 'SuperAdmin', TRUE, NULL, @email, @telephone, TRUE);",
+                new { login, nom, hash, email, telephone });
+        }
+
+        return cx.ExecuteScalar<bool>(
+            @"SELECT EXISTS (
+                  SELECT 1 FROM utilisateur
+                  WHERE login = @login AND role = 'SuperAdmin' AND actif);",
+            new { login });
+    }
+
+    private static void RenseignerTelephone(string login, string? telephone)
+    {
+        if (string.IsNullOrWhiteSpace(login)) return;
+
+        using var cx = DbConnectionFactory.CreerSuperAdmin();
+        cx.Execute(
+            "UPDATE utilisateur SET telephone = @telephone WHERE login = @login;",
+            new { login = login.Trim(), telephone = (telephone ?? "").Trim() });
+    }
+
+    private static bool LoginEgal(string? login, string attendu)
+        => string.Equals((login ?? "").Trim(), attendu, StringComparison.OrdinalIgnoreCase);
 
     private static bool SignatureValide(byte[] donnees, byte[] signature)
     {
@@ -350,20 +489,20 @@ public static class SetupService
     }
 
     private static async Task<string> PsqlScalaireAsync(
-        string psql, int port, string baseDonnees, string sql, string contexte)
+        string psql, int port, string baseDonnees, string sql, string contexte, string motDePasseAdmin)
     {
         string arguments = ArgumentsPsql(port, baseDonnees) + " -tA -c " + CiterArgumentWindows(sql);
-        var resultat = await OutilsPostgres.ExecuterAsync(psql, arguments, null, CancellationToken.None);
+        var resultat = await OutilsPostgres.ExecuterAsync(psql, arguments, motDePasseAdmin, CancellationToken.None);
         if (resultat.code != 0)
             throw new InvalidOperationException($"PostgreSQL : {contexte} impossible (code {resultat.code}).");
         return resultat.sortie.Trim();
     }
 
     private static async Task ExecuterPsqlAsync(
-        string psql, int port, string baseDonnees, string sql, string contexte)
+        string psql, int port, string baseDonnees, string sql, string contexte, string motDePasseAdmin)
     {
         string arguments = ArgumentsPsql(port, baseDonnees) + " -c " + CiterArgumentWindows(sql);
-        var resultat = await OutilsPostgres.ExecuterAsync(psql, arguments, null, CancellationToken.None);
+        var resultat = await OutilsPostgres.ExecuterAsync(psql, arguments, motDePasseAdmin, CancellationToken.None);
         if (resultat.code != 0)
             throw new InvalidOperationException($"PostgreSQL : {contexte} impossible (code {resultat.code}).");
     }
@@ -423,7 +562,7 @@ public static class SetupService
 
         return candidats.FirstOrDefault()
                ?? throw new InvalidOperationException(
-                   "Installateur PostgreSQL introuvable sur la clé USB (fichier postgresql*.exe attendu).");
+                   "Installateur PostgreSQL introuvable sur la clé USB (fichier postgresql-16*-windows-x64.exe attendu).");
     }
 
     private static string TrouverInstallateurTailscale()

@@ -38,6 +38,10 @@
                 <TextBlock Text="Phrase de chiffrement" Foreground="{DynamicResource TexteDiscretBrush}" Margin="0,4,0,4"/>
                 <PasswordBox x:Name="PhraseBox" Style="{StaticResource ChampMotDePasse}"
                              PasswordChanged="PhraseBox_PasswordChanged"/>
+                <TextBlock Text="Mot de passe administrateur PostgreSQL" Foreground="{DynamicResource TexteDiscretBrush}"
+                           Margin="0,10,0,4"/>
+                <TextBox Style="{StaticResource ChampTexte}"
+                         Text="{Binding MotDePasseAdminPostgres, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
         </Border>
 
