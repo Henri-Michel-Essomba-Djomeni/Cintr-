@@ -4,15 +4,18 @@ using Cintre.App.Services;
 
 namespace Cintre.App.ViewModels;
 
-// Propriétaire : Belvian (S2-33)
+// Propriétaire : Belvian (S2-33, S2-35)
 public class ForgotPasswordViewModel : ViewModelBase
 {
-    private bool _estEtape1 = true, _estEtape2, _estTerminee;
+    private bool _estEtape1 = true, _estEtape2, _estTerminee, _estModeSuperAdmin;
     private bool _compteurVisible, _compteurUrgent;
     private string _login = "", _messageErreur = "", _messageInfo = "";
     private string _forceTexte = "", _tempsRestant = "";
+    private string _codeEmailSa = "", _codeSecoursSa = "";
     private int _force;
     private int _secondesRestantes;
+    private int _ongletSuperAdmin;           // 0 = par e-mail, 1 = code de secours
+    private bool _envoiEnCours;
 
     private readonly DispatcherTimer _minuteur = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _fermeture = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -20,6 +23,12 @@ public class ForgotPasswordViewModel : ViewModelBase
     public bool EstEtape1 { get => _estEtape1; set => SetProperty(ref _estEtape1, value); }
     public bool EstEtape2 { get => _estEtape2; set => SetProperty(ref _estEtape2, value); }
     public bool EstTerminee { get => _estTerminee; set => SetProperty(ref _estTerminee, value); }
+
+    // Récupération du super administrateur (S2-35) : deux onglets, e-mail ou code de secours
+    public bool EstModeSuperAdmin { get => _estModeSuperAdmin; set => SetProperty(ref _estModeSuperAdmin, value); }
+    public int OngletSuperAdmin { get => _ongletSuperAdmin; set => SetProperty(ref _ongletSuperAdmin, value); }
+    public string CodeEmailSa { get => _codeEmailSa; set => SetProperty(ref _codeEmailSa, value); }
+    public string CodeSecoursSa { get => _codeSecoursSa; set => SetProperty(ref _codeSecoursSa, value); }
 
     public string Login { get => _login; set => SetProperty(ref _login, value); }
     public string MessageErreur { get => _messageErreur; set => SetProperty(ref _messageErreur, value); }
@@ -40,10 +49,16 @@ public class ForgotPasswordViewModel : ViewModelBase
     public event Action? EtapeChangee;
     public event Action? Termine;
 
+    // La vue vide les PasswordBox quand ce signal arrive
+    public event Action? EffacerMotsDePasse;
+
     public RelayCommand DemanderCommand { get; }
     public RelayCommand AllerEtape2Command { get; }
     public RelayCommand ValiderCommand { get; }
     public RelayCommand RetourCommand { get; }
+    public RelayCommand AllerSuperAdminCommand { get; }
+    public RelayCommand EnvoyerCodeEmailCommand { get; }
+    public RelayCommand ValiderSuperAdminCommand { get; }
 
     public ForgotPasswordViewModel(string loginInitial = "")
     {
@@ -53,6 +68,9 @@ public class ForgotPasswordViewModel : ViewModelBase
         AllerEtape2Command = new RelayCommand(_ => AllerEtape2());
         ValiderCommand = new RelayCommand(_ => Valider());
         RetourCommand = new RelayCommand(_ => Retour());
+        AllerSuperAdminCommand = new RelayCommand(_ => AllerSuperAdmin());
+        EnvoyerCodeEmailCommand = new RelayCommand(_ => EnvoyerCodeEmail());
+        ValiderSuperAdminCommand = new RelayCommand(_ => ValiderSuperAdmin());
 
         _minuteur.Tick += (_, _) => Decompter();
         _fermeture.Tick += (_, _) =>
@@ -164,9 +182,121 @@ public class ForgotPasswordViewModel : ViewModelBase
         MessageErreur = "";
         MessageInfo = "";
         CompteurVisible = false;
+
+        // Quitte aussi la récupération du super administrateur, sans rien garder
+        EstModeSuperAdmin = false;
+        CodeEmailSa = "";
+        CodeSecoursSa = "";
+        NouveauMotDePasse = "";
+        ConfirmationMotDePasse = "";
+        Force = 0;
+        ForceTexte = "";
+        EffacerMotsDePasse?.Invoke();
+
         EstEtape2 = false;
         EstEtape1 = true;
         EtapeChangee?.Invoke();
+    }
+
+    // ---------- Super administrateur (S2-35) ----------
+
+    private void AllerSuperAdmin()
+    {
+        MessageErreur = "";
+        MessageInfo = "";
+
+        EstEtape1 = false;
+        EstModeSuperAdmin = true;
+        OngletSuperAdmin = 0;
+        EtapeChangee?.Invoke();
+    }
+
+    // Envoie le code à 6 chiffres à l'adresse du compte. Toujours la même réponse : on ne dit pas si le compte existe.
+    private async void EnvoyerCodeEmail()
+    {
+        MessageErreur = "";
+        MessageInfo = "";
+
+        if (_envoiEnCours) return;
+        if (string.IsNullOrWhiteSpace(Login))
+        {
+            MessageErreur = "Saisis ton identifiant.";
+            return;
+        }
+
+        _envoiEnCours = true;
+        MessageInfo = "Envoi en cours…";
+        try
+        {
+            var (ok, message) = await RecuperationSuperAdminService.EnvoyerCodeEmail(Login);
+            MessageInfo = "";
+            if (ok) MessageInfo = message;
+            else MessageErreur = message;
+        }
+        catch (Exception)
+        {
+            MessageInfo = "";
+            MessageErreur = "Impossible de joindre la base de données. Vérifie la connexion au serveur.";
+        }
+        finally
+        {
+            _envoiEnCours = false;
+        }
+    }
+
+    private void ValiderSuperAdmin()
+    {
+        MessageErreur = "";
+
+        if (string.IsNullOrWhiteSpace(Login))
+        {
+            MessageErreur = "Saisis ton identifiant.";
+            return;
+        }
+
+        var parEmail = OngletSuperAdmin == 0;
+        var codeEmail = (CodeEmailSa ?? "").Trim();
+        var codeSecours = (CodeSecoursSa ?? "").Trim();
+
+        if (parEmail && (codeEmail.Length != 6 || !codeEmail.All(char.IsDigit)))
+        {
+            MessageErreur = "Saisis les 6 chiffres du code reçu par e-mail.";
+            return;
+        }
+        if (!parEmail && codeSecours.Length == 0)
+        {
+            MessageErreur = "Saisis un de tes codes de secours.";
+            return;
+        }
+        if (NouveauMotDePasse != ConfirmationMotDePasse)
+        {
+            MessageErreur = "Les deux mots de passe sont différents.";
+            return;
+        }
+
+        try
+        {
+            var resultat = parEmail
+                ? RecuperationSuperAdminService.ValiderCodeEmail(Login, codeEmail, NouveauMotDePasse)
+                : RecuperationSuperAdminService.ValiderCodeSecours(Login, codeSecours, NouveauMotDePasse);
+
+            if (!resultat.ok)
+            {
+                MessageErreur = resultat.message;
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            MessageErreur = "Impossible de joindre la base de données. Vérifie la connexion au serveur.";
+            return;
+        }
+
+        // Réussi : coche verte, puis la fenêtre se ferme et on revient à la connexion
+        EstModeSuperAdmin = false;
+        EstTerminee = true;
+        EtapeChangee?.Invoke();
+        _fermeture.Start();
     }
 
     // ---------- Compte à rebours ----------

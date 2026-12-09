@@ -19,7 +19,10 @@
                     <Viewbox Width="388">
                         <controls:BadgeVisuel x:Name="ApercuRecto"/>
                     </Viewbox>
-                    <TextBlock Text="Recto" Style="{StaticResource Legende}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    <Border Background="{DynamicResource SeparateurBrush}" CornerRadius="12" Padding="12,3"
+                            HorizontalAlignment="Center" Margin="0,12,0,0">
+                        <TextBlock Text="Recto" Style="{StaticResource Legende}"/>
+                    </Border>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Carte}" Padding="16" Margin="24,0,0,0">
@@ -27,19 +30,39 @@
                     <Viewbox Width="388">
                         <controls:BadgeVisuel x:Name="ApercuVerso"/>
                     </Viewbox>
-                    <TextBlock Text="Verso" Style="{StaticResource Legende}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    <Border Background="{DynamicResource SeparateurBrush}" CornerRadius="12" Padding="12,3"
+                            HorizontalAlignment="Center" Margin="0,12,0,0">
+                        <TextBlock Text="Verso" Style="{StaticResource Legende}"/>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>
 
-        <TextBlock x:Name="TxtStatut" Margin="0,16,0,0" TextWrapping="Wrap" Style="{StaticResource Legende}"/>
+        <!-- Rappel de sécurité : le QR ne contient aucune donnée personnelle -->
+        <Border Background="{DynamicResource SurvolBrush}" CornerRadius="8" Padding="16,12" Margin="0,16,0,0">
+            <StackPanel>
+                <TextBlock Text="Le QR du badge contient seulement un code aléatoire : aucune information personnelle."
+                           Foreground="{DynamicResource TexteBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="TxtStatut" Margin="0,4,0,0" TextWrapping="Wrap" Style="{StaticResource Legende}"/>
+            </StackPanel>
+        </Border>
 
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-            <Button Content="Enregistrer en PDF" Style="{StaticResource BoutonPrimaire}" Click="EnregistrerPdf_Click"/>
-            <Button Content="Imprimer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" Click="Imprimer_Click"/>
-            <Button Content="Régénérer le jeton" Style="{StaticResource BoutonDanger}" Margin="8,0,0,0" Click="Regenerer_Click"
-                    ToolTip="En cas de perte : l'ancien badge ne fonctionnera plus"/>
-            <Button Content="Fermer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" IsCancel="True"/>
-        </StackPanel>
+        <Border BorderBrush="{DynamicResource SeparateurBrush}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,16,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Enregistrer en PDF" Style="{StaticResource BoutonPrimaire}" Click="EnregistrerPdf_Click"/>
+                    <Button Content="Imprimer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" Click="Imprimer_Click"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Régénérer le jeton" Style="{StaticResource BoutonDanger}" Click="Regenerer_Click"
+                            ToolTip="En cas de perte : l'ancien badge ne fonctionnera plus"/>
+                    <Button Content="Fermer" Style="{StaticResource BoutonSecondaire}" Margin="8,0,0,0" IsCancel="True"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </StackPanel>
 </Window>
