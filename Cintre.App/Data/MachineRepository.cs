@@ -1,6 +1,7 @@
 using Dapper;
 using Cintre.App.Models;
 using Cintre.App.Services;
+using Cintre.App.ViewModels;
 
 namespace Cintre.App.Data;
 
@@ -73,6 +74,19 @@ public static class MachineRepository
 
         using var cx = DbConnectionFactory.Creer();
         cx.Execute("UPDATE machine SET role_actuel = @role WHERE id = @id", new { id, role });
+    }
+
+    // Lit les derniers événements du cluster, plus récents d'abord (table globale sans RLS)
+    public static List<LigneJournalCluster> ObtenirDerniersEvenements(int limite = 20)
+    {
+        using var cx = DbConnectionFactory.Creer();
+        return cx.Query<LigneJournalCluster>(
+            @"SELECT TO_CHAR(cree_le, 'HH24:MI') AS heure,
+                     COALESCE(NULLIF(TRIM(detail), ''), NULLIF(machine || ' · ' || type, ''), type) AS texte
+              FROM evenement_cluster
+              ORDER BY cree_le DESC, id DESC
+              LIMIT @limite",
+            new { limite = Math.Max(1, limite) }).ToList();
     }
 
     private static string? Couper(string? texte, int max) =>

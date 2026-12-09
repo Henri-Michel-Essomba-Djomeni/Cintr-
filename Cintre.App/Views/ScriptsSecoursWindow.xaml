@@ -1,0 +1,96 @@
+<Window x:Class="Cintre.App.Views.ScriptsSecoursWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14"
+        Foreground="{DynamicResource TexteBrush}">
+
+    <Border Margin="24" Style="{StaticResource Carte}" Padding="28"
+            MouseLeftButtonDown="Fond_MouseLeftButtonDown">
+        <StackPanel Width="640">
+
+            <TextBlock Text="Aide à l'installation du cluster" Style="{StaticResource TitreCarte}"/>
+            <TextBlock Text="Génère les scripts de configuration PostgreSQL pour le poste principal et les postes de secours."
+                       Style="{StaticResource Legende}" Margin="0,8,0,16" TextWrapping="Wrap"/>
+
+            <TabControl>
+                <!-- ===== Onglet Machine principale ===== -->
+                <TabItem Header="Machine principale">
+                    <StackPanel>
+                        <TextBlock Text="Réseau autorisé (notation CIDR)" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TxtReseau" Style="{StaticResource ChampTexte}"
+                                 TextChanged="Principal_TextChanged"/>
+                        <TextBlock x:Name="ErrReseau" Style="{StaticResource MessageErreur}" Visibility="Collapsed"/>
+
+                        <TextBlock Text="Script d'installation" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+                        <Border Background="{DynamicResource FondBrush}" BorderBrush="{DynamicResource BordureBrush}"
+                                BorderThickness="1.5" CornerRadius="8" Padding="8">
+                            <TextBox x:Name="TxtScriptPrincipal" Style="{x:Null}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource TexteBrush}"
+                                     FontFamily="Consolas" FontSize="12"
+                                     IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                     Height="200"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                            <Button x:Name="BtnCopierPrincipal" Content="Copier" Style="{StaticResource BoutonPrimaire}"
+                                    Click="CopierPrincipal_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+
+                <!-- ===== Onglet Machine de secours ===== -->
+                <TabItem Header="Machine de secours">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Adresse IP de la principale" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+                                <TextBox x:Name="TxtAdressePrincipale" Style="{StaticResource ChampTexte}"
+                                         TextChanged="Secours_TextChanged"/>
+                                <TextBlock x:Name="ErrAdressePrincipale" Style="{StaticResource MessageErreur}" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Nom de cette machine" Style="{StaticResource Legende}" Margin="0,0,0,8"/>
+                                <TextBox x:Name="TxtNomMachine" Style="{StaticResource ChampTexte}"
+                                         TextChanged="Secours_TextChanged"/>
+                                <TextBlock x:Name="ErrNomMachine" Style="{StaticResource MessageErreur}" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Script de réplication" Style="{StaticResource Legende}" Margin="0,16,0,8"/>
+                        <Border Background="{DynamicResource FondBrush}" BorderBrush="{DynamicResource BordureBrush}"
+                                BorderThickness="1.5" CornerRadius="8" Padding="8">
+                            <TextBox x:Name="TxtScriptSecours" Style="{x:Null}"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource TexteBrush}"
+                                     FontFamily="Consolas" FontSize="12"
+                                     IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                     Height="200"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                            <Button x:Name="BtnCopierSecours" Content="Copier" Style="{StaticResource BoutonPrimaire}"
+                                    Click="CopierSecours_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                <Button Content="Fermer" Style="{StaticResource BoutonSecondaire}" IsCancel="True"/>
+            </StackPanel>
+
+        </StackPanel>
+    </Border>
+</Window>
